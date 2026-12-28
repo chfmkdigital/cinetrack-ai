@@ -449,6 +449,63 @@
       }, 250);
     }
 
+    async function syncFromCloud() {
+      if (!supabaseClient || !state.user || !state.user.id || isSyncingFromCloud) return;
+      isSyncingFromCloud = true;
+      try {
+        const { data, error } = await supabaseClient
+          .from('user_data')
+          .select('payload')
+          .eq('user_id', state.user.id)
+          .maybeSingle();
+
+        if (error) {
+          console.warn('Cloud read error:', error.message);
+          return;
+        }
+
+        const localHasItems = state.movies.length > 0 || state.series.length > 0;
+        const cloudHasItems = data && data.payload && (
+          (Array.isArray(data.payload.movies) && data.payload.movies.length > 0) ||
+          (Array.isArray(data.payload.series) && data.payload.series.length > 0)
+        );
+
+        if (cloudHasItems) {
+          const p = data.payload;
+          if (Array.isArray(p.movies)) state.movies = p.movies;
+          if (Array.isArray(p.series)) state.series = p.series;
+          if (Array.isArray(p.upcomingMovies)) state.upcomingMovies = p.upcomingMovies;
+          if (Array.isArray(p.upcomingSeries)) state.upcomingSeries = p.upcomingSeries;
+          if (typeof p.aiQuota === 'number') state.aiQuota = p.aiQuota;
+          if (p.lang) state.lang = p.lang;
+          try { localStorage.setItem(getCurrentStorageKey(), JSON.stringify(p)); } catch (e) {}
+          hasLoadedFromCloud = true;
+          render();
+        } else if (localHasItems) {
+          const payload = {
+            lang: state.lang,
+            movies: state.movies,
+            series: state.series,
+            upcomingMovies: state.upcomingMovies,
+            upcomingSeries: state.upcomingSeries,
+            aiQuota: state.aiQuota
+          };
+          await supabaseClient.from('user_data').upsert({
+            user_id: state.user.id,
+            payload,
+            updated_at: new Date().toISOString()
+          }, { onConflict: 'user_id' });
+          hasLoadedFromCloud = true;
+        } else {
+          hasLoadedFromCloud = true;
+        }
+      } catch (e) {
+        console.warn('Cloud sync failed:', e);
+      } finally {
+        isSyncingFromCloud = false;
+      }
+    }
+
     async function forceCloudSyncNow() {
       if (!supabaseClient || !state.user || !state.user.id) {
         showToast(state.lang === 'pt' ? 'FAÇA LOGIN PRIMEIRO' : 'SIGN IN FIRST');
