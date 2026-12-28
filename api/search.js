@@ -78,6 +78,7 @@ module.exports = async (req, res) => {
             const sData = await sRes.json();
             const episodes = (sData.episodes || []).map((ep) => ({
               num: ep.episode_number,
+              airDate: ep.air_date || '',
               title: {
                 pt: ep.name || `Episódio ${ep.episode_number}`,
                 en: ep.name || `Episode ${ep.episode_number}`
@@ -90,6 +91,7 @@ module.exports = async (req, res) => {
               number: s.season_number,
               episodes: Array.from({ length: s.episode_count }, (_, idx) => ({
                 num: idx + 1,
+                airDate: '',
                 title: { pt: `Episódio ${idx + 1}`, en: `Episode ${idx + 1}` },
                 watched: false
               }))
@@ -98,7 +100,16 @@ module.exports = async (req, res) => {
         })
       );
 
-      return res.status(200).json({ seasons });
+      const nextEp = tvData.next_episode_to_air
+        ? {
+            airDate: tvData.next_episode_to_air.air_date || '',
+            seasonNumber: tvData.next_episode_to_air.season_number || 0,
+            episodeNumber: tvData.next_episode_to_air.episode_number || 0,
+            name: tvData.next_episode_to_air.name || ''
+          }
+        : null;
+
+      return res.status(200).json({ seasons, nextEpisode: nextEp });
     }
 
     if (!query.trim()) {
@@ -121,6 +132,7 @@ module.exports = async (req, res) => {
         type: item.media_type === 'movie' ? 'movie' : 'series',
         title: item.title || item.name || 'Sem título',
         year: (item.release_date || item.first_air_date || '').slice(0, 4) || '—',
+        releaseDate: item.release_date || item.first_air_date || '',
         rating: item.vote_average ? Number(item.vote_average.toFixed(1)) : 0,
         overview: item.overview || '',
         posterUrl: item.poster_path ? `https://image.tmdb.org/t/p/w342${item.poster_path}` : ''

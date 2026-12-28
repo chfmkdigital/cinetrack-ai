@@ -329,6 +329,7 @@
     let lastTmdbResults = [];
     let searchDebounceTimer = null;
     let cloudSaveTimer = null;
+    let activeSeasonIdx = 0;
 
     const aiCatalog = [
       {
@@ -701,9 +702,25 @@
       ep.watched = !ep.watched;
       const p = getSeriesProgress(s);
       s.status = p.watched === p.total ? 'completed' : 'watching';
-      openSeriesModal(seriesId);
+      openSeriesModal(seriesId, seasonIdx);
       render();
       showToast(t('toast_ep_updated'));
+    }
+
+    function toggleSeasonWatched(seriesId, seasonIdx) {
+      const s = state.series.find(x => x.id === seriesId);
+      if (!s || !s.seasons[seasonIdx]) return;
+      const eps = s.seasons[seasonIdx].episodes || [];
+      const allWatched = eps.length > 0 && eps.every(e => e.watched);
+      eps.forEach(e => { e.watched = !allWatched; });
+      const p = getSeriesProgress(s);
+      s.status = p.watched === p.total ? 'completed' : 'watching';
+      openSeriesModal(seriesId, seasonIdx);
+      render();
+      showToast(allWatched
+        ? (state.lang === 'pt' ? 'TEMPORADA DESMARCADA' : 'SEASON UNMARKED')
+        : (state.lang === 'pt' ? 'TEMPORADA MARCADA COMO VISTA' : 'SEASON MARKED AS WATCHED')
+      );
     }
 
     function setMovieRating(id, stars) {
@@ -723,53 +740,53 @@
       showToast(t('toast_note_saved'));
     }
 
-    function saveSeriesNote(id) {
-      const s = state.series.find(x => x.id === id);
-      const input = document.getElementById('series-note-input');
-      if (!s || !input) return;
-      s.note = input.value.trim();
-      saveState();
-      showToast(t('toast_note_saved'));
-    }
-
-    function promptDelete(type, id, ev) {
-      if (ev) ev.stopPropagation();
-      state.pendingDelete = { type, id };
-      document.getElementById('confirm-title').textContent = t('remove_title');
-      document.getElementById('confirm-subtitle').textContent = t('remove_desc');
-      document.getElementById('confirm-cancel-btn').textContent = t('cancel_btn');
-      document.getElementById('confirm-ok-btn').textContent = t('remove_btn');
-      document.getElementById('confirm-modal').classList.remove('hidden');
-    }
-
-    function closeConfirmModal() {
-      state.pendingDelete = null;
-      document.getElementById('confirm-modal').classList.add('hidden');
-    }
-
-    function confirmDelete() {
-      if (!state.pendingDelete) return;
-      const { type, id } = state.pendingDelete;
-      if (type === 'movie') state.movies = state.movies.filter(m => m.id !== id);
-      if (type === 'series') {
-        state.series = state.series.filter(s => s.id !== id);
-        closeModal();
-      }
-      closeConfirmModal();
-      render();
-      showToast(t('toast_removed'));
-    }
-
-    function openSeriesModal(id) {
+    function openSeriesModal(id, seasonIdx = null) {
       const series = state.series.find(s => s.id === id);
       if (!series) return;
+      const seasons = series.seasons || [];
+      if (seasonIdx !== null && seasonIdx >= 0 && seasonIdx < seasons.length) {
+        activeSeasonIdx = seasonIdx;
+      } else if (activeSeasonIdx >= seasons.length) {
+        activeSeasonIdx = 0;
+      }
       const p = getSeriesProgress(series);
-      const episodesHtml = (series.seasons || []).map((season, sIdx) => `
-        <div class="mt-5">
-          <p class="text-[10px] font-extrabold uppercase tracking-[0.14em] text-[#D4AF37] mb-2">T${season.number} • ${season.episodes.length} ${t('episodes_label')}</p>
+      const currentSeason = seasons[activeSeasonIdx] || { number: 1, episodes: [] };
+      const seasonEps = currentSeason.episodes || [];
+      const seasonWatchedCount = seasonEps.filter(e => e.watched).length;
+      const allSeasonWatched = seasonEps.length > 0 && seasonWatchedCount === seasonEps.length;
+
+      const seasonTabsHtml = seasons.length > 0 ? `
+        <div class="mt-5 flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-1">
+          ${seasons.map((se, idx) => {
+            const sEps = se.episodes || [];
+            const sDone = sEps.length > 0 && sEps.every(e => e.watched);
+            return `
+              <button onclick="openSeriesModal('${series.id}', ${idx})" class="px-3.5 py-2 rounded-xl text-[10px] font-extrabold uppercase tracking-[0.1em] border shrink-0 transition active:scale-95 ${idx === activeSeasonIdx ? 'gold-bg text-[#070D19] border-[#F3D572]' : 'bg-[#070D19] text-zinc-300 border-[#D4AF37]/20'}">
+                T${se.number}${sDone ? ' ✓' : ''}
+              </button>
+            `;
+          }).join('')}
+        </div>
+      ` : '';
+
+      const episodesHtml = `
+        <div class="mt-3">
+          <div class="flex items-center justify-between gap-2 mb-3">
+            <p class="text-[10px] font-extrabold uppercase tracking-[0.14em] text-[#D4AF37]">
+              T${currentSeason.number} • ${seasonWatchedCount}/${seasonEps.length} ${t('episodes_label')}
+            </p>
+            ${seasonEps.length > 0 ? `
+              <button onclick="toggleSeasonWatched('${series.id}', ${activeSeasonIdx})" class="px-3 py-1.5 rounded-xl text-[9px] font-extrabold uppercase tracking-[0.1em] border transition active:scale-95 ${allSeasonWatched ? 'bg-[#D4AF37]/15 border-[#F3D572] text-[#F3D572]' : 'gold-bg text-[#070D19] border-[#F3D572]'}">
+                ${allSeasonWatched
+                  ? (state.lang === 'pt' ? 'DESMARCAR TEMPORADA' : 'UNMARK SEASON')
+                  : (state.lang === 'pt' ? '✓ MARCAR TEMPORADA' : '✓ MARK SEASON')
+                }
+              </button>
+            ` : ''}
+          </div>
           <div class="space-y-1.5">
-            ${season.episodes.map(ep => `
-              <button onclick="toggleEpisode('${series.id}', ${sIdx}, ${ep.num})" class="w-full flex items-center justify-between gap-2 px-3 py-2.5 rounded-2xl bg-[#070D19]/75 border ${ep.watched ? 'border-[#D4AF37]/45' : 'border-[#D4AF37]/15'} text-left active:scale-[0.98] transition">
+            ${seasonEps.map(ep => `
+              <button onclick="toggleEpisode('${series.id}', ${activeSeasonIdx}, ${ep.num})" class="w-full flex items-center justify-between gap-2 px-3 py-2.5 rounded-2xl bg-[#070D19]/75 border ${ep.watched ? 'border-[#D4AF37]/45' : 'border-[#D4AF37]/15'} text-left active:scale-[0.98] transition">
                 <div class="min-w-0">
                   <span class="text-[9px] font-extrabold text-[#D4AF37] mr-1.5">EP ${ep.num}</span>
                   <span class="text-[11px] font-semibold ${ep.watched ? 'text-white' : 'text-zinc-300'}">${ep.title[state.lang] || ep.title.pt}</span>
@@ -779,7 +796,7 @@
             `).join('')}
           </div>
         </div>
-      `).join('');
+      `;
 
       document.getElementById('modal-content').innerHTML = `
         <div class="p-5 sm:p-6">
@@ -815,6 +832,7 @@
             </div>
           </div>
 
+          ${seasonTabsHtml}
           ${episodesHtml}
         </div>
       `;
