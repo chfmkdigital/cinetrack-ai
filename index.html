@@ -438,51 +438,73 @@
             user_id: state.user.id,
             payload,
             updated_at: new Date().toISOString()
-          });
-          if (error) console.warn('Cloud save error:', error.message);
+          }, { onConflict: 'user_id' });
+          if (error) {
+            console.warn('Cloud save error:', error.message);
+            showToast('ERRO NUVEM: ' + error.message.slice(0, 32));
+          }
         } catch (e) {
           console.warn('Cloud save failed:', e);
         }
-      }, 600);
+      }, 250);
     }
 
-    async function syncFromCloud() {
-      if (!supabaseClient || !state.user || !state.user.id) return;
-      isSyncingFromCloud = true;
+    async function forceCloudSyncNow() {
+      if (!supabaseClient || !state.user || !state.user.id) {
+        showToast(state.lang === 'pt' ? 'FAÇA LOGIN PRIMEIRO' : 'SIGN IN FIRST');
+        return;
+      }
+      showToast(state.lang === 'pt' ? 'SINCRONIZANDO...' : 'SYNCING...');
       try {
         const { data, error } = await supabaseClient
           .from('user_data')
           .select('payload')
           .eq('user_id', state.user.id)
           .maybeSingle();
-        if (!error && data && data.payload) {
+        if (error) {
+          showToast('ERRO LEITURA: ' + error.message.slice(0, 30));
+          return;
+        }
+        const localHasItems = state.movies.length > 0 || state.series.length > 0;
+        const cloudHasItems = data && data.payload && (
+          (Array.isArray(data.payload.movies) && data.payload.movies.length > 0) ||
+          (Array.isArray(data.payload.series) && data.payload.series.length > 0)
+        );
+        if (cloudHasItems && !localHasItems) {
           const p = data.payload;
-          const cloudHasItems = (Array.isArray(p.movies) && p.movies.length > 0) || (Array.isArray(p.series) && p.series.length > 0);
-          const localHasItems = state.movies.length > 0 || state.series.length > 0;
-          if (cloudHasItems || !localHasItems) {
-            if (Array.isArray(p.movies)) state.movies = p.movies;
-            if (Array.isArray(p.series)) state.series = p.series;
-            if (Array.isArray(p.upcomingMovies)) state.upcomingMovies = p.upcomingMovies;
-            if (Array.isArray(p.upcomingSeries)) state.upcomingSeries = p.upcomingSeries;
-            if (typeof p.aiQuota === 'number') state.aiQuota = p.aiQuota;
-            if (p.lang) state.lang = p.lang;
-            try {
-              localStorage.setItem(getCurrentStorageKey(), JSON.stringify(p));
-            } catch (e) {}
-            render();
+          if (Array.isArray(p.movies)) state.movies = p.movies;
+          if (Array.isArray(p.series)) state.series = p.series;
+          if (Array.isArray(p.upcomingMovies)) state.upcomingMovies = p.upcomingMovies;
+          if (Array.isArray(p.upcomingSeries)) state.upcomingSeries = p.upcomingSeries;
+          if (typeof p.aiQuota === 'number') state.aiQuota = p.aiQuota;
+          if (p.lang) state.lang = p.lang;
+          try { localStorage.setItem(getCurrentStorageKey(), JSON.stringify(p)); } catch (e) {}
+          hasLoadedFromCloud = true;
+          render();
+          showToast(state.lang === 'pt' ? 'DADOS BAIXADOS DA NUVEM ✓' : 'DOWNLOADED FROM CLOUD ✓');
+        } else {
+          const payload = {
+            lang: state.lang,
+            movies: state.movies,
+            series: state.series,
+            upcomingMovies: state.upcomingMovies,
+            upcomingSeries: state.upcomingSeries,
+            aiQuota: state.aiQuota
+          };
+          const { error: upErr } = await supabaseClient.from('user_data').upsert({
+            user_id: state.user.id,
+            payload,
+            updated_at: new Date().toISOString()
+          }, { onConflict: 'user_id' });
+          if (upErr) {
+            showToast('ERRO ENVIO: ' + upErr.message.slice(0, 30));
+            return;
           }
           hasLoadedFromCloud = true;
-        } else if (!error && !data) {
-          // Nuvem ainda vazia para este usuário: permite subir os dados locais do notebook
-          hasLoadedFromCloud = true;
-          if (state.movies.length > 0 || state.series.length > 0) {
-            saveState();
-          }
+          showToast(state.lang === 'pt' ? 'SALVO NA NUVEM ✓' : 'SAVED TO CLOUD ✓');
         }
       } catch (e) {
-        console.warn('Cloud sync failed:', e);
-      } finally {
-        isSyncingFromCloud = false;
+        showToast(state.lang === 'pt' ? 'FALHA NA SINCRONIZAÇÃO' : 'SYNC FAILED');
       }
     }
 
@@ -1652,13 +1674,13 @@
             </button>
           </div>
 
-          <div class="luxury-card rounded-3xl p-4 flex items-center justify-between gap-3">
+          <div class="luxury-card rounded-3xl p-4 flex items-center justify-between gap-3 border-[#D4AF37]/30">
             <div>
-              <h3 class="text-[10px] font-extrabold uppercase tracking-[0.14em] text-white">${t('os_lang_title')}</h3>
-              <p class="text-[9px] font-medium uppercase tracking-[0.08em] text-zinc-400 mt-0.5">${t('os_lang_desc')}</p>
+              <h3 class="text-[10px] font-extrabold uppercase tracking-[0.14em] gold-text">${state.lang === 'pt' ? 'NUVEM (SUPABASE)' : 'CLOUD SYNC'}</h3>
+              <p class="text-[9px] font-medium uppercase tracking-[0.08em] text-zinc-400 mt-0.5">${state.lang === 'pt' ? 'ENVIAR OU BAIXAR SUA LISTA AGORA.' : 'PUSH OR PULL YOUR LIST NOW.'}</p>
             </div>
-            <button onclick="toggleLanguage()" class="px-3 py-2 rounded-xl bg-[#070D19] border border-[#D4AF37]/35 text-[9px] font-extrabold uppercase tracking-[0.14em] text-[#F3D572] shrink-0">
-              ${state.lang === 'pt' ? 'PT → EN' : 'EN → PT'}
+            <button onclick="forceCloudSyncNow()" class="px-3 py-2 rounded-xl gold-bg text-[#070D19] text-[9px] font-extrabold uppercase tracking-[0.12em] shrink-0 active:scale-95 transition">
+              ${state.lang === 'pt' ? 'SINCRONIZAR' : 'SYNC NOW'}
             </button>
           </div>
 
