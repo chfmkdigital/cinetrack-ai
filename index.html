@@ -8,6 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <style>
     * { font-family: 'Montserrat', sans-serif; box-sizing: border-box; }
     body {
@@ -79,6 +80,9 @@
         <button onclick="toggleLanguage()" id="lang-btn" class="px-2.5 py-1.5 rounded-xl bg-[#0D1628] border border-[#D4AF37]/35 text-[9px] font-extrabold uppercase tracking-[0.12em] text-[#F3D572] shrink-0 active:scale-95 transition">
           PT-BR
         </button>
+        <button onclick="openAuthModal()" id="auth-header-btn" class="px-2.5 py-1.5 rounded-xl gold-bg text-[#070D19] text-[9px] font-extrabold uppercase tracking-[0.12em] shrink-0 active:scale-95 transition">
+          ENTRAR
+        </button>
       </div>
 
       <!-- Search Bar (visible on Movies & Series tabs) -->
@@ -138,6 +142,43 @@
           <button id="confirm-cancel-btn" onclick="closeConfirmModal()" class="py-2.5 rounded-2xl bg-[#070D19] border border-[#D4AF37]/25 text-[9px] font-extrabold uppercase tracking-[0.12em] text-zinc-300"></button>
           <button id="confirm-ok-btn" onclick="confirmDelete()" class="py-2.5 rounded-2xl bg-red-600/90 text-white text-[9px] font-extrabold uppercase tracking-[0.12em]"></button>
         </div>
+      </div>
+    </div>
+
+    <!-- Auth Modal (Email, Google, Apple) -->
+    <div id="auth-modal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+      <div class="w-full max-w-sm rounded-3xl bg-[#0D1628] border border-[#D4AF37]/35 p-5 shadow-2xl">
+        <div class="flex items-start justify-between gap-2 mb-4">
+          <div>
+            <h3 id="auth-modal-title" class="text-sm font-black uppercase tracking-[0.14em] text-white">ENTRAR NA CONTA</h3>
+            <p id="auth-modal-subtitle" class="text-[9px] text-zinc-400 mt-0.5">Salve seus filmes e séries com segurança.</p>
+          </div>
+          <button onclick="closeAuthModal()" class="w-7 h-7 rounded-xl bg-[#070D19] border border-[#D4AF37]/25 text-zinc-300 text-xs">✕</button>
+        </div>
+
+        <div class="space-y-2 mb-4">
+          <button onclick="socialLogin('google')" class="w-full py-2.5 px-3 rounded-2xl bg-white text-zinc-900 text-[10px] font-extrabold uppercase tracking-[0.08em] flex items-center justify-center gap-2 active:scale-[0.98] transition">
+            <span>G</span>
+            <span>CONTINUAR COM GOOGLE</span>
+          </button>
+        </div>
+
+        <div class="flex items-center gap-2 my-3">
+          <div class="flex-1 h-px bg-[#D4AF37]/20"></div>
+          <span class="text-[8px] font-bold uppercase tracking-[0.12em] text-zinc-500">OU E-MAIL</span>
+          <div class="flex-1 h-px bg-[#D4AF37]/20"></div>
+        </div>
+
+        <div class="space-y-2.5">
+          <input id="auth-email-input" type="email" placeholder="seu@email.com" class="w-full bg-[#070D19] border border-[#D4AF37]/25 rounded-2xl px-3.5 py-2.5 text-xs text-white outline-none focus:border-[#F3D572]" />
+          <input id="auth-password-input" type="password" placeholder="Sua senha (mín. 4 caracteres)" class="w-full bg-[#070D19] border border-[#D4AF37]/25 rounded-2xl px-3.5 py-2.5 text-xs text-white outline-none focus:border-[#F3D572]" />
+          <button onclick="submitEmailAuth()" id="auth-submit-btn" class="w-full py-2.5 rounded-2xl gold-bg text-[#070D19] text-[10px] font-extrabold uppercase tracking-[0.14em] active:scale-[0.98] transition">
+            ENTRAR / CRIAR CONTA
+          </button>
+        </div>
+        <p class="text-[8px] text-zinc-500 text-center mt-3 leading-relaxed">
+          Cada conta mantém sua própria lista separada neste navegador.
+        </p>
       </div>
     </div>
 
@@ -330,47 +371,8 @@
       selectedTime: 'any',
       lastAiPick: null,
       pendingDelete: null,
-      movies: [
-        {
-          id: 'dune2',
-          title: { pt: 'Duna: Parte Dois', en: 'Dune: Part Two' },
-          year: 2024,
-          duration: '2h 46m',
-          genre: { pt: 'Ficção • Épico', en: 'Sci-Fi • Epic' },
-          rating: 8.6,
-          streaming: 'MAX',
-          userRating: 0,
-          note: '',
-          watched: false,
-          gradient: 'from-[#2A1B0E] via-[#13203A] to-[#070D19]'
-        },
-        {
-          id: 'oppenheimer',
-          title: { pt: 'Oppenheimer', en: 'Oppenheimer' },
-          year: 2023,
-          duration: '3h 00m',
-          genre: { pt: 'Drama • Biografia', en: 'Drama • Biography' },
-          rating: 8.4,
-          streaming: 'PRIME VIDEO',
-          userRating: 5,
-          note: 'Trilha e fotografia incríveis.',
-          watched: true,
-          gradient: 'from-[#3A1C12] via-[#13203A] to-[#070D19]'
-        },
-        {
-          id: 'blade2049',
-          title: { pt: 'Blade Runner 2049', en: 'Blade Runner 2049' },
-          year: 2017,
-          duration: '2h 44m',
-          genre: { pt: 'Ficção • Neo-Noir', en: 'Sci-Fi • Neo-Noir' },
-          rating: 8.0,
-          streaming: 'NETFLIX',
-          userRating: 0,
-          note: '',
-          watched: false,
-          gradient: 'from-[#102944] via-[#0D1628] to-[#2C200B]'
-        }
-      ],
+      user: null,
+      movies: [],
       upcomingMovies: [
         {
           id: 'batman2',
@@ -457,6 +459,7 @@
           ]
         }
       ],
+      series: [],
       upcomingSeries: [
         {
           id: 'sever-s3',
@@ -477,13 +480,230 @@
       ]
     };
 
-    const STORAGE_KEY = 'cinetrack_ai_state_v1';
+    const STORAGE_KEY_PREFIX = 'cinetrack_ai_state_v2_';
+    const AUTH_USER_KEY = 'cinetrack_ai_current_user_v1';
+
+    const SUPABASE_URL = 'https://xqnavymctxbhgvbxyvjo.supabase.co';
+    const SUPABASE_ANON_KEY = 'sb_publishable_VSyLNTS0AIuksSKC88iUpA_umFS1hvJ';
+    const supabaseClient = (window.supabase && typeof window.supabase.createClient === 'function')
+      ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY)
+      : null;
+
+    let cloudSaveTimer = null;
+
+    function getCurrentStorageKey() {
+      return state.user ? `${STORAGE_KEY_PREFIX}${state.user.email}` : `${STORAGE_KEY_PREFIX}guest`;
+    }
+
+    function loadAuthUser() {
+      try {
+        const raw = localStorage.getItem(AUTH_USER_KEY);
+        if (raw) state.user = JSON.parse(raw);
+      } catch (e) {
+        console.warn('Could not load user:', e);
+      }
+    }
+
+    async function syncFromCloud() {
+      if (!supabaseClient || !state.user || !state.user.id) return;
+      try {
+        const { data, error } = await supabaseClient
+          .from('user_data')
+          .select('payload')
+          .eq('user_id', state.user.id)
+          .maybeSingle();
+        if (error) {
+          console.warn('Cloud load error:', error.message);
+          return;
+        }
+        if (data && data.payload && typeof data.payload === 'object') {
+          const saved = data.payload;
+          if (saved.lang) state.lang = saved.lang;
+          if (Array.isArray(saved.movies)) state.movies = saved.movies;
+          if (Array.isArray(saved.series)) state.series = saved.series;
+          if (Array.isArray(saved.upcomingMovies)) state.upcomingMovies = saved.upcomingMovies;
+          if (Array.isArray(saved.upcomingSeries)) state.upcomingSeries = saved.upcomingSeries;
+          if (typeof saved.aiQuota === 'number') state.aiQuota = saved.aiQuota;
+          render();
+        }
+      } catch (e) {
+        console.warn('Could not sync from cloud:', e);
+      }
+    }
+
+    function scheduleCloudSave(payload) {
+      if (!supabaseClient || !state.user || !state.user.id) return;
+      clearTimeout(cloudSaveTimer);
+      cloudSaveTimer = setTimeout(async () => {
+        try {
+          const { error } = await supabaseClient
+            .from('user_data')
+            .upsert({
+              user_id: state.user.id,
+              payload,
+              updated_at: new Date().toISOString()
+            });
+          if (error) console.warn('Cloud save error:', error.message);
+        } catch (e) {
+          console.warn('Could not save to cloud:', e);
+        }
+      }, 600);
+    }
 
     // Load saved user progress from localStorage
     function loadState() {
       try {
-        const raw = localStorage.getItem(STORAGE_KEY);
-        if (!raw) return;
+        const raw = localStorage.getItem(getCurrentStorageKey());
+        if (!raw) {
+          state.movies = [];
+          state.series = [];
+          state.aiQuota = 5;
+          return;
+        }
+        const saved = JSON.parse(raw);
+        if (saved.lang) state.lang = saved.lang;
+        if (Array.isArray(saved.movies)) state.movies = saved.movies;
+        if (Array.isArray(saved.series)) state.series = saved.series;
+        if (Array.isArray(saved.upcomingMovies)) state.upcomingMovies = saved.upcomingMovies;
+        if (Array.isArray(saved.upcomingSeries)) state.upcomingSeries = saved.upcomingSeries;
+        if (typeof saved.aiQuota === 'number') state.aiQuota = saved.aiQuota;
+      } catch (e) {
+        console.warn('Could not load saved state:', e);
+      }
+    }
+
+    // Persist user progress to localStorage and Supabase Cloud (when signed in)
+    function saveState() {
+      const payload = {
+        lang: state.lang,
+        movies: state.movies,
+        series: state.series,
+        upcomingMovies: state.upcomingMovies,
+        upcomingSeries: state.upcomingSeries,
+        aiQuota: state.aiQuota
+      };
+      try {
+        localStorage.setItem(getCurrentStorageKey(), JSON.stringify(payload));
+      } catch (e) {
+        console.warn('Could not save state:', e);
+      }
+      scheduleCloudSave(payload);
+    }
+
+    function openAuthModal() {
+      document.getElementById('auth-modal').classList.remove('hidden');
+    }
+
+    function closeAuthModal() {
+      document.getElementById('auth-modal').classList.add('hidden');
+    }
+
+    function applyLogin(email, name, provider, id = null) {
+      state.user = { id, email: email.toLowerCase(), name, provider };
+      try { localStorage.setItem(AUTH_USER_KEY, JSON.stringify(state.user)); } catch (e) {}
+      loadState();
+      closeAuthModal();
+      render();
+      if (id) syncFromCloud();
+      showToast(state.lang === 'pt' ? `CONECTADO: ${name}` : `SIGNED IN: ${name}`);
+    }
+
+    async function submitEmailAuth() {
+      const email = (document.getElementById('auth-email-input').value || '').trim();
+      const pass = (document.getElementById('auth-password-input').value || '').trim();
+      if (!email || !email.includes('@') || pass.length < 6) {
+        showToast(state.lang === 'pt' ? 'E-MAIL VÁLIDO E SENHA (MÍN. 6)' : 'VALID EMAIL & PASSWORD (MIN 6)');
+        return;
+      }
+
+      if (!supabaseClient) {
+        applyLogin(email, email.split('@')[0], 'email');
+        return;
+      }
+
+      try {
+        showToast(state.lang === 'pt' ? 'CONECTANDO...' : 'CONNECTING...');
+        // Try sign in first
+        let { data, error } = await supabaseClient.auth.signInWithPassword({ email, password: pass });
+        if (error) {
+          // If user doesn't exist yet, create account automatically
+          const signUpRes = await supabaseClient.auth.signUp({ email, password: pass });
+          if (signUpRes.error) {
+            showToast(signUpRes.error.message.slice(0, 42));
+            return;
+          }
+          data = signUpRes.data;
+          if (!data.session) {
+            closeAuthModal();
+            showToast(state.lang === 'pt' ? 'CONFIRME O E-MAIL ENVIADO' : 'CHECK YOUR EMAIL TO CONFIRM');
+            return;
+          }
+        }
+        if (data && data.user) {
+          const name = (data.user.email || email).split('@')[0];
+          applyLogin(data.user.email || email, name, 'email', data.user.id);
+        }
+      } catch (e) {
+        showToast(state.lang === 'pt' ? 'ERRO AO CONECTAR' : 'CONNECTION ERROR');
+      }
+    }
+
+    async function socialLogin(provider) {
+      if (!supabaseClient) {
+        const label = provider === 'google' ? 'Google' : 'Apple';
+        applyLogin(provider === 'google' ? 'usuario@gmail.com' : 'usuario@icloud.com', `Conta ${label}`, provider);
+        return;
+      }
+      try {
+        const { error } = await supabaseClient.auth.signInWithOAuth({
+          provider,
+          options: { redirectTo: window.location.origin }
+        });
+        if (error) showToast(error.message.slice(0, 42));
+      } catch (e) {
+        showToast(state.lang === 'pt' ? 'PROVEDOR NÃO ATIVADO' : 'PROVIDER NOT ENABLED');
+      }
+    }
+
+    async function logoutUser() {
+      if (supabaseClient) {
+        try { await supabaseClient.auth.signOut(); } catch (e) {}
+      }
+      state.user = null;
+      try { localStorage.removeItem(AUTH_USER_KEY); } catch (e) {}
+      loadState();
+      render();
+      showToast(state.lang === 'pt' ? 'VOCÊ SAIU DA CONTA' : 'SIGNED OUT');
+    }
+
+    async function initSupabaseSession() {
+      if (!supabaseClient) return;
+      try {
+        const { data } = await supabaseClient.auth.getSession();
+        if (data && data.session && data.session.user) {
+          const u = data.session.user;
+          const name = (u.user_metadata && (u.user_metadata.full_name || u.user_metadata.name)) || (u.email || 'user').split('@')[0];
+          const provider = (u.app_metadata && u.app_metadata.provider) || 'email';
+          state.user = { id: u.id, email: (u.email || '').toLowerCase(), name, provider };
+          try { localStorage.setItem(AUTH_USER_KEY, JSON.stringify(state.user)); } catch (e) {}
+          await syncFromCloud();
+          render();
+        }
+      } catch (e) {
+        console.warn('Session init error:', e);
+      }
+    }
+
+    // Load saved user progress from localStorage
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(getCurrentStorageKey());
+        if (!raw) {
+          state.movies = [];
+          state.series = [];
+          state.aiQuota = 5;
+          return;
+        }
         const saved = JSON.parse(raw);
         if (saved.lang) state.lang = saved.lang;
         if (Array.isArray(saved.movies)) state.movies = saved.movies;
@@ -499,7 +719,7 @@
     // Persist user progress to localStorage
     function saveState() {
       try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify({
+        localStorage.setItem(getCurrentStorageKey(), JSON.stringify({
           lang: state.lang,
           movies: state.movies,
           series: state.series,
@@ -510,6 +730,48 @@
       } catch (e) {
         console.warn('Could not save state:', e);
       }
+    }
+
+    function openAuthModal() {
+      document.getElementById('auth-modal').classList.remove('hidden');
+    }
+
+    function closeAuthModal() {
+      document.getElementById('auth-modal').classList.add('hidden');
+    }
+
+    function applyLogin(email, name, provider) {
+      state.user = { email: email.toLowerCase(), name, provider };
+      try { localStorage.setItem(AUTH_USER_KEY, JSON.stringify(state.user)); } catch (e) {}
+      loadState();
+      closeAuthModal();
+      render();
+      showToast(state.lang === 'pt' ? `CONECTADO: ${name}` : `SIGNED IN: ${name}`);
+    }
+
+    function submitEmailAuth() {
+      const email = (document.getElementById('auth-email-input').value || '').trim();
+      const pass = (document.getElementById('auth-password-input').value || '').trim();
+      if (!email || !email.includes('@') || pass.length < 4) {
+        showToast(state.lang === 'pt' ? 'INFORME UM E-MAIL E SENHA VÁLIDOS' : 'ENTER VALID EMAIL & PASSWORD');
+        return;
+      }
+      const name = email.split('@')[0];
+      applyLogin(email, name, 'email');
+    }
+
+    function socialLogin(provider) {
+      const label = provider === 'google' ? 'Google' : 'Apple';
+      const email = provider === 'google' ? 'usuario@gmail.com' : 'usuario@icloud.com';
+      applyLogin(email, `Conta ${label}`, provider);
+    }
+
+    function logoutUser() {
+      state.user = null;
+      try { localStorage.removeItem(AUTH_USER_KEY); } catch (e) {}
+      loadState();
+      render();
+      showToast(state.lang === 'pt' ? 'VOCÊ SAIU DA CONTA' : 'SIGNED OUT');
     }
 
     const aiCatalog = [
@@ -1243,7 +1505,7 @@
         </button>
       ` : '';
       const cardsHtml = results.map(item => `
-        <div class="luxury-card rounded-2xl p-3 flex items-start gap-3">
+        <div onclick="openTmdbDetailsModal('${item.tmdbId}', '${item.type === 'movie' ? 'movie' : 'tv'}', '${item.id}')" class="luxury-card rounded-2xl p-3 flex items-start gap-3 cursor-pointer hover:border-[#D4AF37]/50 transition">
           ${item.posterUrl
             ? `<img src="${item.posterUrl}" alt="${item.title}" class="w-12 h-18 rounded-xl object-cover shrink-0 border border-[#D4AF37]/25" />`
             : `<div class="w-12 h-16 rounded-xl bg-[#070D19] border border-[#D4AF37]/20 flex items-center justify-center text-[10px] text-zinc-500 shrink-0">🎬</div>`
@@ -1254,12 +1516,83 @@
               <span class="text-[8px] font-bold text-zinc-400">${item.year} • ★ ${item.rating || '—'}</span>
             </div>
             <h4 class="text-xs font-extrabold uppercase tracking-[0.06em] text-white mt-1 truncate">${item.title}</h4>
-            <p class="text-[9px] text-zinc-400 mt-0.5 line-clamp-2">${item.overview || (state.lang === 'pt' ? 'Sem sinopse disponível.' : 'No overview available.')}</p>
+            <p class="text-[9px] text-zinc-400 mt-0.5 line-clamp-2">${item.overview || (state.lang === 'pt' ? 'Toque para ver detalhes, elenco e criador.' : 'Tap to view details, cast and creator.')}</p>
           </div>
-          <button onclick="addTmdbItem('${item.id}')" class="px-3 py-2 rounded-xl gold-bg text-[#070D19] text-[9px] font-extrabold uppercase tracking-[0.1em] shrink-0">+</button>
+          <button onclick="event.stopPropagation(); addTmdbItem('${item.id}')" class="px-3 py-2 rounded-xl gold-bg text-[#070D19] text-[9px] font-extrabold uppercase tracking-[0.1em] shrink-0">+</button>
         </div>
       `).join('');
       box.innerHTML = (cardsHtml || `<p class="text-center text-[10px] text-zinc-400 py-4">${t('empty_list')}</p>`) + customHtml;
+    }
+
+    async function openTmdbDetailsModal(tmdbId, mediaType, itemId) {
+      const modal = document.getElementById('episode-modal');
+      const content = document.getElementById('modal-content');
+      content.innerHTML = `<div class="p-8 text-center text-[10px] font-bold uppercase tracking-[0.14em] text-[#D4AF37]">${state.lang === 'pt' ? 'CARREGANDO DETALHES...' : 'LOADING DETAILS...'}</div>`;
+      modal.classList.remove('hidden');
+      try {
+        const langParam = state.lang === 'pt' ? 'pt-BR' : 'en-US';
+        const res = await fetch(`/api/search?detailsId=${encodeURIComponent(tmdbId)}&mediaType=${encodeURIComponent(mediaType)}&lang=${langParam}`);
+        if (!res.ok) throw new Error('Failed to load details');
+        const data = await res.json();
+        const d = data.details;
+        const alreadyAdded = d.type === 'movie'
+          ? state.movies.some(m => m.id === d.id)
+          : state.series.some(s => s.id === d.id);
+        const creatorLabel = d.type === 'movie'
+          ? (state.lang === 'pt' ? 'DIREÇÃO' : 'DIRECTOR')
+          : (state.lang === 'pt' ? 'CRIAÇÃO' : 'CREATED BY');
+        const metaExtra = d.type === 'movie'
+          ? (d.runtime ? `${d.runtime} min` : '')
+          : `${d.seasonsCount} ${state.lang === 'pt' ? 'temp.' : 'seasons'} • ${d.episodesCount} ${t('episodes_label')}`;
+
+        content.innerHTML = `
+          <div class="p-5">
+            <div class="flex items-start gap-3.5">
+              ${d.posterUrl
+                ? `<img src="${d.posterUrl}" alt="${d.title}" class="w-20 h-28 rounded-2xl object-cover border border-[#D4AF37]/30 shrink-0" />`
+                : `<div class="w-20 h-28 rounded-2xl bg-[#070D19] border border-[#D4AF37]/20 flex items-center justify-center text-xl shrink-0">🎬</div>`
+              }
+              <div class="flex-1 min-w-0">
+                <div class="flex items-start justify-between gap-2">
+                  <h3 class="text-sm font-black uppercase tracking-[0.06em] text-white leading-tight">${d.title}</h3>
+                  <button onclick="closeModal()" class="w-7 h-7 rounded-xl bg-[#070D19] border border-[#D4AF37]/25 text-zinc-300 text-xs shrink-0">✕</button>
+                </div>
+                <p class="text-[10px] font-bold text-[#F3D572] mt-1">${d.year} • ★ ${d.rating || '—'} ${metaExtra ? `• ${metaExtra}` : ''}</p>
+                ${d.genres.length ? `<div class="flex flex-wrap gap-1 mt-1.5">${d.genres.map(g => `<span class="px-1.5 py-0.5 rounded bg-[#070D19] border border-[#D4AF37]/20 text-[8px] font-bold text-zinc-300">${g}</span>`).join('')}</div>` : ''}
+                ${d.creators.length ? `<p class="text-[9px] text-zinc-400 mt-2"><strong class="text-[#D4AF37]">${creatorLabel}:</strong> ${d.creators.join(', ')}</p>` : ''}
+              </div>
+            </div>
+
+            <p class="text-[11px] text-zinc-200 leading-relaxed mt-4">${d.overview || (state.lang === 'pt' ? 'Sinopse não disponível.' : 'No synopsis available.')}</p>
+
+            ${d.cast.length ? `
+              <div class="mt-4">
+                <p class="text-[9px] font-extrabold uppercase tracking-[0.14em] text-[#D4AF37] mb-2">${state.lang === 'pt' ? 'ELENCO PRINCIPAL' : 'TOP CAST'}</p>
+                <div class="flex gap-2 overflow-x-auto no-scrollbar pb-1">
+                  ${d.cast.map(c => `
+                    <div class="w-16 shrink-0 text-center">
+                      ${c.photoUrl
+                        ? `<img src="${c.photoUrl}" alt="${c.name}" class="w-14 h-14 mx-auto rounded-full object-cover border border-[#D4AF37]/25" />`
+                        : `<div class="w-14 h-14 mx-auto rounded-full bg-[#070D19] border border-[#D4AF37]/20 flex items-center justify-center text-xs text-zinc-500">👤</div>`
+                      }
+                      <p class="text-[8px] font-bold text-white mt-1 line-clamp-2 leading-tight">${c.name}</p>
+                      <p class="text-[7px] text-zinc-400 line-clamp-1">${c.character}</p>
+                    </div>
+                  `).join('')}
+                </div>
+              </div>
+            ` : ''}
+
+            <button onclick="addTmdbItem('${itemId}'); closeModal();" ${alreadyAdded ? 'disabled' : ''} class="w-full mt-5 py-3 rounded-2xl text-[10px] font-extrabold uppercase tracking-[0.14em] transition ${alreadyAdded ? 'bg-[#070D19] border border-[#D4AF37]/30 text-[#D4AF37]' : 'gold-bg text-[#070D19] active:scale-[0.98]'}">
+              ${alreadyAdded
+                ? (state.lang === 'pt' ? '✓ JÁ ESTÁ NA SUA LISTA' : '✓ ALREADY IN YOUR LIST')
+                : (state.lang === 'pt' ? '+ ADICIONAR À LISTA' : '+ ADD TO LIST')}
+            </button>
+          </div>
+        `;
+      } catch (e) {
+        content.innerHTML = `<div class="p-6 text-center"><p class="text-xs text-red-300">${state.lang === 'pt' ? 'Não foi possível carregar os detalhes.' : 'Could not load details.'}</p><button onclick="closeModal()" class="mt-4 px-4 py-2 rounded-xl bg-[#070D19] border border-[#D4AF37]/25 text-[9px] font-extrabold uppercase text-zinc-300">${t('close')}</button></div>`;
+      }
     }
 
     function renderCatalogList(matches, q) {
@@ -1532,6 +1865,21 @@
         <div class="animate-fade-up space-y-3 max-w-xl mx-auto">
           <h2 class="text-[11px] font-extrabold uppercase tracking-[0.2em] text-[#D4AF37]">${t('profile_title')}</h2>
 
+          <div class="luxury-card rounded-3xl p-4 flex items-center justify-between gap-3 border-[#D4AF37]/30">
+            <div class="min-w-0">
+              <h3 class="text-[10px] font-extrabold uppercase tracking-[0.14em] text-white truncate">
+                ${state.user ? state.user.name : (state.lang === 'pt' ? 'MODO VISITANTE' : 'GUEST MODE')}
+              </h3>
+              <p class="text-[9px] text-zinc-400 truncate mt-0.5">
+                ${state.user ? state.user.email : (state.lang === 'pt' ? 'Entre para salvar sua lista em sua conta.' : 'Sign in to save your list to an account.')}
+              </p>
+            </div>
+            ${state.user
+              ? `<button onclick="logoutUser()" class="px-3 py-2 rounded-xl bg-red-500/15 border border-red-400/35 text-[9px] font-extrabold uppercase tracking-[0.12em] text-red-300 shrink-0">${state.lang === 'pt' ? 'SAIR' : 'LOGOUT'}</button>`
+              : `<button onclick="openAuthModal()" class="px-3 py-2 rounded-xl gold-bg text-[#070D19] text-[9px] font-extrabold uppercase tracking-[0.12em] shrink-0">${state.lang === 'pt' ? 'ENTRAR' : 'SIGN IN'}</button>`
+            }
+          </div>
+
           <div class="grid grid-cols-3 gap-2">
             <div class="luxury-card rounded-2xl p-3 text-center">
               <p class="text-xl font-black gold-text">${s.moviesWatched}</p>
@@ -1624,6 +1972,10 @@
     function render() {
       document.getElementById('header-subtitle').textContent = t('subtitle');
       document.getElementById('lang-btn').textContent = state.lang === 'pt' ? 'PT-BR' : 'EN-US';
+      const authBtn = document.getElementById('auth-header-btn');
+      if (authBtn) {
+        authBtn.textContent = state.user ? (state.user.name.slice(0, 8).toUpperCase()) : (state.lang === 'pt' ? 'ENTRAR' : 'SIGN IN');
+      }
       document.getElementById('search-placeholder').textContent = t('search_placeholder');
       document.getElementById('search-bar-wrap').classList.toggle('hidden', state.activeTab === 'ai' || state.activeTab === 'profile');
 
@@ -1637,8 +1989,10 @@
       saveState();
     }
 
+    loadAuthUser();
     loadState();
     render();
+    initSupabaseSession();
   </script>
 </body>
 </html>

@@ -8,11 +8,55 @@ module.exports = async (req, res) => {
   try {
     const query = (req.query && req.query.q) || '';
     const tvId = (req.query && req.query.tvId) || '';
+    const detailsId = (req.query && req.query.detailsId) || '';
+    const mediaType = (req.query && req.query.mediaType) || 'tv';
     const lang = (req.query && req.query.lang) || 'pt-BR';
 
     const apiKey = process.env.TMDB_API_KEY;
     if (!apiKey) {
       return res.status(500).json({ error: 'TMDB_API_KEY not configured in Vercel environment variables.' });
+    }
+
+    // Fetch rich details (synopsis, creator/director, main cast) for preview modal before adding
+    if (detailsId) {
+      const endpoint = mediaType === 'movie' ? 'movie' : 'tv';
+      const dUrl = `https://api.themoviedb.org/3/${endpoint}/${encodeURIComponent(detailsId)}?api_key=${encodeURIComponent(apiKey)}&language=${encodeURIComponent(lang)}&append_to_response=credits`;
+      const dRes = await fetch(dUrl);
+      if (!dRes.ok) {
+        return res.status(dRes.status).json({ error: 'Failed to fetch details from TMDB.' });
+      }
+      const d = await dRes.json();
+      const cast = (d.credits && Array.isArray(d.credits.cast))
+        ? d.credits.cast.slice(0, 8).map((c) => ({
+            name: c.name,
+            character: c.character || '',
+            photoUrl: c.profile_path ? `https://image.tmdb.org/t/p/w185${c.profile_path}` : ''
+          }))
+        : [];
+      let creators = [];
+      if (endpoint === 'tv' && Array.isArray(d.created_by)) {
+        creators = d.created_by.map((c) => c.name);
+      } else if (endpoint === 'movie' && d.credits && Array.isArray(d.credits.crew)) {
+        creators = d.credits.crew.filter((c) => c.job === 'Director').map((c) => c.name).slice(0, 3);
+      }
+      return res.status(200).json({
+        details: {
+          id: `tmdb-${endpoint}-${d.id}`,
+          tmdbId: d.id,
+          type: endpoint === 'movie' ? 'movie' : 'series',
+          title: d.title || d.name || 'Sem título',
+          year: (d.release_date || d.first_air_date || '').slice(0, 4) || '—',
+          rating: d.vote_average ? Number(d.vote_average.toFixed(1)) : 0,
+          overview: d.overview || '',
+          posterUrl: d.poster_path ? `https://image.tmdb.org/t/p/w342${d.poster_path}` : '',
+          genres: Array.isArray(d.genres) ? d.genres.map((g) => g.name).slice(0, 3) : [],
+          seasonsCount: endpoint === 'tv' ? (d.number_of_seasons || 0) : 0,
+          episodesCount: endpoint === 'tv' ? (d.number_of_episodes || 0) : 0,
+          runtime: endpoint === 'movie' ? (d.runtime || 0) : 0,
+          creators,
+          cast
+        }
+      });
     }
 
     // Fetch real seasons and episodes for a specific TV series
