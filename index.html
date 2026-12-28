@@ -682,7 +682,20 @@
       ep.watched = !ep.watched;
       const p = getSeriesProgress(s);
       s.status = p.watched === p.total ? 'completed' : 'watching';
-      openSeriesModal(seriesId);
+      openSeriesModal(seriesId, seasonIdx);
+      render();
+      showToast(t('toast_ep_updated'));
+    }
+
+    function toggleSeasonWatched(seriesId, seasonIdx) {
+      const s = state.series.find(x => x.id === seriesId);
+      if (!s || !s.seasons[seasonIdx]) return;
+      const season = s.seasons[seasonIdx];
+      const allWatched = season.episodes.every(e => e.watched);
+      season.episodes.forEach(e => { e.watched = !allWatched; });
+      const p = getSeriesProgress(s);
+      s.status = p.watched === p.total ? 'completed' : 'watching';
+      openSeriesModal(seriesId, seasonIdx);
       render();
       showToast(t('toast_ep_updated'));
     }
@@ -740,13 +753,37 @@
       showToast(t('toast_removed'));
     }
 
-    function openSeriesModal(id) {
+    function openSeriesModal(id, selectedSeasonIdx = 0) {
       const series = state.series.find(s => s.id === id);
       if (!series) return;
       const p = getSeriesProgress(series);
-      const episodesHtml = series.seasons.map((season, sIdx) => `
-        <div class="mt-4">
-          <p class="text-[9px] font-extrabold uppercase tracking-[0.14em] text-[#D4AF37] mb-2">T${season.number} • ${season.episodes.length} ${t('episodes_label')}</p>
+      const sIdx = Math.max(0, Math.min(series.seasons.length - 1, selectedSeasonIdx));
+      const season = series.seasons[sIdx];
+      const seasonWatchedCount = season ? season.episodes.filter(e => e.watched).length : 0;
+      const seasonAllWatched = season ? season.episodes.every(e => e.watched) : false;
+
+      const seasonTabsHtml = series.seasons.length > 1 ? `
+        <div class="mt-4 flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-1">
+          ${series.seasons.map((se, idx) => `
+            <button onclick="openSeriesModal('${series.id}', ${idx})" class="px-3 py-1.5 rounded-xl text-[9px] font-extrabold uppercase tracking-[0.12em] shrink-0 border transition ${idx === sIdx ? 'gold-bg text-[#070D19] border-[#F3D572]' : 'bg-[#070D19]/75 text-zinc-300 border-[#D4AF37]/20 hover:border-[#D4AF37]/45'}">
+              T${se.number}
+            </button>
+          `).join('')}
+        </div>
+      ` : '';
+
+      const episodesHtml = season ? `
+        <div class="mt-3">
+          <div class="flex items-center justify-between gap-2 mb-2.5">
+            <p class="text-[9px] font-extrabold uppercase tracking-[0.14em] text-[#D4AF37]">
+              T${season.number} • ${seasonWatchedCount}/${season.episodes.length} ${t('episodes_label')}
+            </p>
+            <button onclick="toggleSeasonWatched('${series.id}', ${sIdx})" class="px-2.5 py-1.5 rounded-xl text-[8px] font-extrabold uppercase tracking-[0.08em] border transition ${seasonAllWatched ? 'bg-[#070D19] border-[#D4AF37]/30 text-zinc-300' : 'bg-[#D4AF37]/15 border-[#F3D572]/60 text-[#F3D572]'}">
+              ${seasonAllWatched
+                ? (state.lang === 'pt' ? 'DESMARCAR TEMPORADA' : 'UNMARK SEASON')
+                : (state.lang === 'pt' ? '✓ MARCAR TEMPORADA' : '✓ MARK SEASON')}
+            </button>
+          </div>
           <div class="space-y-1.5">
             ${season.episodes.map(ep => `
               <button onclick="toggleEpisode('${series.id}', ${sIdx}, ${ep.num})" class="w-full flex items-center justify-between gap-2 px-3 py-2.5 rounded-2xl bg-[#070D19]/75 border ${ep.watched ? 'border-[#D4AF37]/45' : 'border-[#D4AF37]/15'} text-left active:scale-[0.98] transition">
@@ -759,7 +796,7 @@
             `).join('')}
           </div>
         </div>
-      `).join('');
+      ` : '';
 
       document.getElementById('modal-content').innerHTML = `
         <div class="p-5">
@@ -795,6 +832,7 @@
             </div>
           </div>
 
+          ${seasonTabsHtml}
           ${episodesHtml}
         </div>
       `;
@@ -1042,6 +1080,68 @@
       render();
     }
 
+    async function addTmdbItem(id) {
+      const item = lastTmdbResults.find(x => x.id === id);
+      if (!item) return;
+      if (item.type === 'movie') {
+        if (!state.movies.some(m => m.id === item.id)) {
+          state.movies.unshift({
+            id: item.id,
+            title: { pt: item.title, en: item.title },
+            year: item.year || '—',
+            duration: '2h 00m',
+            genre: { pt: 'Filme • TMDB', en: 'Movie • TMDB' },
+            rating: item.rating || 0,
+            posterUrl: item.posterUrl || '',
+            streaming: '',
+            userRating: 0,
+            note: item.overview || '',
+            watched: false,
+            gradient: 'from-[#13203A] via-[#0D1628] to-[#070D19]'
+          });
+        }
+        showToast(t('toast_ai_added_movie'));
+      } else {
+        if (!state.series.some(s => s.id === item.id)) {
+          showToast(state.lang === 'pt' ? 'CARREGANDO TEMPORADAS...' : 'LOADING SEASONS...');
+          let realSeasons = null;
+          try {
+            const langParam = state.lang === 'pt' ? 'pt-BR' : 'en-US';
+            const res = await fetch(`/api/search?tvId=${encodeURIComponent(item.tmdbId)}&lang=${langParam}`);
+            if (res.ok) {
+              const data = await res.json();
+              if (Array.isArray(data.seasons) && data.seasons.length > 0) {
+                realSeasons = data.seasons;
+              }
+            }
+          } catch (e) {
+            console.warn('Could not load real seasons:', e);
+          }
+
+          state.series.unshift({
+            id: item.id,
+            title: { pt: item.title, en: item.title },
+            year: item.year || '—',
+            genre: { pt: 'Série • TMDB', en: 'Series • TMDB' },
+            rating: item.rating || 0,
+            posterUrl: item.posterUrl || '',
+            streaming: '',
+            userRating: 0,
+            note: item.overview || '',
+            status: 'watching',
+            gradient: 'from-[#13203A] via-[#0D1628] to-[#070D19]',
+            seasons: realSeasons || [{ number: 1, episodes: [
+              { num: 1, title: { pt: 'Episódio 1', en: 'Episode 1' }, watched: false },
+              { num: 2, title: { pt: 'Episódio 2', en: 'Episode 2' }, watched: false }
+            ]}]
+          });
+        }
+        showToast(t('toast_ai_added_series'));
+      }
+      closeSearchModal();
+      render();
+    }
+
     function addCustomTitle(name) {
       const clean = (name || '').trim();
       if (!clean) return;
@@ -1133,53 +1233,6 @@
           renderCatalogList(matches, q);
         }
       }, 380);
-    }
-
-    function addTmdbItem(id) {
-      const item = lastTmdbResults.find(x => x.id === id);
-      if (!item) return;
-      if (item.type === 'movie') {
-        if (!state.movies.some(m => m.id === item.id)) {
-          state.movies.unshift({
-            id: item.id,
-            title: { pt: item.title, en: item.title },
-            year: item.year || '—',
-            duration: '2h 00m',
-            genre: { pt: 'Filme • TMDB', en: 'Movie • TMDB' },
-            rating: item.rating || 0,
-            posterUrl: item.posterUrl || '',
-            streaming: '',
-            userRating: 0,
-            note: item.overview || '',
-            watched: false,
-            gradient: 'from-[#13203A] via-[#0D1628] to-[#070D19]'
-          });
-        }
-        showToast(t('toast_ai_added_movie'));
-      } else {
-        if (!state.series.some(s => s.id === item.id)) {
-          state.series.unshift({
-            id: item.id,
-            title: { pt: item.title, en: item.title },
-            year: item.year || '—',
-            genre: { pt: 'Série • TMDB', en: 'Series • TMDB' },
-            rating: item.rating || 0,
-            posterUrl: item.posterUrl || '',
-            streaming: '',
-            userRating: 0,
-            note: item.overview || '',
-            status: 'watching',
-            gradient: 'from-[#13203A] via-[#0D1628] to-[#070D19]',
-            seasons: [{ number: 1, episodes: [
-              { num: 1, title: { pt: 'Episódio 1', en: 'Episode 1' }, watched: false },
-              { num: 2, title: { pt: 'Episódio 2', en: 'Episode 2' }, watched: false }
-            ]}]
-          });
-        }
-        showToast(t('toast_ai_added_series'));
-      }
-      closeSearchModal();
-      render();
     }
 
     function renderTmdbResults(results, q) {
