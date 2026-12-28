@@ -331,6 +331,7 @@
     let cloudSaveTimer = null;
     let activeSeasonIdx = 0;
     let isSyncingFromCloud = false;
+    let hasLoadedFromCloud = false;
     const aiCatalog = [
       {
         id: 'interstellar',
@@ -429,15 +430,16 @@
     }
 
     function scheduleCloudSave(payload) {
-      if (!supabaseClient || !state.user || !state.user.id || isSyncingFromCloud) return;
+      if (!supabaseClient || !state.user || !state.user.id || isSyncingFromCloud || !hasLoadedFromCloud) return;
       clearTimeout(cloudSaveTimer);
       cloudSaveTimer = setTimeout(async () => {
         try {
-          await supabaseClient.from('user_data').upsert({
+          const { error } = await supabaseClient.from('user_data').upsert({
             user_id: state.user.id,
             payload,
             updated_at: new Date().toISOString()
           });
+          if (error) console.warn('Cloud save error:', error.message);
         } catch (e) {
           console.warn('Cloud save failed:', e);
         }
@@ -455,16 +457,27 @@
           .maybeSingle();
         if (!error && data && data.payload) {
           const p = data.payload;
-          if (Array.isArray(p.movies)) state.movies = p.movies;
-          if (Array.isArray(p.series)) state.series = p.series;
-          if (Array.isArray(p.upcomingMovies)) state.upcomingMovies = p.upcomingMovies;
-          if (Array.isArray(p.upcomingSeries)) state.upcomingSeries = p.upcomingSeries;
-          if (typeof p.aiQuota === 'number') state.aiQuota = p.aiQuota;
-          if (p.lang) state.lang = p.lang;
-          try {
-            localStorage.setItem(getCurrentStorageKey(), JSON.stringify(p));
-          } catch (e) {}
-          render();
+          const cloudHasItems = (Array.isArray(p.movies) && p.movies.length > 0) || (Array.isArray(p.series) && p.series.length > 0);
+          const localHasItems = state.movies.length > 0 || state.series.length > 0;
+          if (cloudHasItems || !localHasItems) {
+            if (Array.isArray(p.movies)) state.movies = p.movies;
+            if (Array.isArray(p.series)) state.series = p.series;
+            if (Array.isArray(p.upcomingMovies)) state.upcomingMovies = p.upcomingMovies;
+            if (Array.isArray(p.upcomingSeries)) state.upcomingSeries = p.upcomingSeries;
+            if (typeof p.aiQuota === 'number') state.aiQuota = p.aiQuota;
+            if (p.lang) state.lang = p.lang;
+            try {
+              localStorage.setItem(getCurrentStorageKey(), JSON.stringify(p));
+            } catch (e) {}
+            render();
+          }
+          hasLoadedFromCloud = true;
+        } else if (!error && !data) {
+          // Nuvem ainda vazia para este usuário: permite subir os dados locais do notebook
+          hasLoadedFromCloud = true;
+          if (state.movies.length > 0 || state.series.length > 0) {
+            saveState();
+          }
         }
       } catch (e) {
         console.warn('Cloud sync failed:', e);
