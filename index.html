@@ -5,10 +5,10 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>CineTrack AI</title>
   <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <style>
     * { font-family: 'Montserrat', sans-serif; box-sizing: border-box; }
     body {
@@ -44,13 +44,12 @@
   </style>
 </head>
 <body class="min-h-screen flex flex-col">
-  <!-- Responsive App Container (Full mobile, Wide desktop) -->
-  <div class="relative w-full max-w-5xl mx-auto min-h-[100dvh] bg-[#070D19] sm:border-x sm:border-[#13203A]/80 shadow-2xl flex flex-col overflow-hidden">
+  <!-- App Container -->
+  <div class="relative w-full max-w-5xl mx-auto min-h-screen flex flex-col bg-[#070D19]/80 sm:border-x sm:border-[#D4AF37]/15">
     <!-- Top Header -->
-    <header class="px-4 sm:px-6 pt-5 pb-3 bg-[#070D19]/95 backdrop-blur-md border-b border-[#D4AF37]/15 z-20 shrink-0 sticky top-0">
+    <header class="sticky top-0 px-4 sm:px-6 pt-5 pb-3 bg-[#070D19]/95 backdrop-blur-md border-b border-[#D4AF37]/15 z-20 shrink-0">
       <div class="flex items-center justify-between gap-2">
-        <button onclick="setTab('home')" class="flex items-center gap-2.5 min-w-0 text-left active:scale-[0.98] transition cursor-pointer" title="Voltar para o início">
-          <!-- Official Logo SVG: Circular Geometric Lens + Hollow Play -->
+        <button onclick="setTab('home')" class="flex items-center gap-2.5 min-w-0 text-left active:scale-[0.98] transition" title="Início">
           <svg class="w-10 h-10 shrink-0" viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">
             <defs>
               <linearGradient id="goldGrad" x1="15" y1="10" x2="85" y2="90" gradientUnits="userSpaceOnUse">
@@ -77,57 +76,60 @@
             </p>
           </div>
         </button>
-        <button onclick="toggleLanguage()" id="lang-btn" class="px-2.5 py-1.5 rounded-xl bg-[#0D1628] border border-[#D4AF37]/35 text-[9px] font-extrabold uppercase tracking-[0.12em] text-[#F3D572] shrink-0 active:scale-95 transition">
-          PT-BR
-        </button>
-        <button onclick="openAuthModal()" id="auth-header-btn" class="px-2.5 py-1.5 rounded-xl gold-bg text-[#070D19] text-[9px] font-extrabold uppercase tracking-[0.12em] shrink-0 active:scale-95 transition">
-          ENTRAR
-        </button>
+
+        <div class="flex items-center gap-2 shrink-0">
+          <button onclick="openAuthModal()" id="auth-header-btn" class="px-2.5 py-1.5 rounded-xl gold-bg text-[#070D19] text-[9px] font-extrabold uppercase tracking-[0.12em] shrink-0 active:scale-95 transition">
+            ENTRAR
+          </button>
+          <button onclick="toggleLanguage()" id="lang-btn" class="px-2.5 py-1.5 rounded-xl bg-[#0D1628] border border-[#D4AF37]/35 text-[9px] font-extrabold uppercase tracking-[0.12em] text-[#F3D572] shrink-0 active:scale-95 transition">
+            PT-BR
+          </button>
+        </div>
       </div>
 
-      <!-- Search Bar (visible on Movies & Series tabs) -->
-      <div id="search-bar-wrap" class="mt-3 flex items-center gap-2 max-w-2xl">
-        <button onclick="openSearchModal()" class="flex-1 flex items-center gap-2 px-3 py-2 rounded-2xl bg-[#0D1628] border border-[#D4AF37]/20 text-left text-[10px] text-zinc-400 hover:border-[#D4AF37]/45 transition">
+      <!-- Search Bar (visible only when logged in and on Home/Movies/Series tabs) -->
+      <div id="search-bar-wrap" class="hidden mt-3 flex items-center gap-2">
+        <button onclick="openSearchModal()" class="flex-1 flex items-center gap-2 px-3.5 py-2.5 rounded-2xl bg-[#0D1628] border border-[#D4AF37]/20 text-left text-[10px] text-zinc-400 hover:border-[#D4AF37]/45 transition">
           <svg class="w-3.5 h-3.5 text-[#D4AF37] shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
             <circle cx="11" cy="11" r="7" />
             <path d="m20 20-3.5-3.5" stroke-linecap="round" />
           </svg>
           <span id="search-placeholder" class="truncate uppercase tracking-[0.06em] font-semibold">BUSCAR FILMES OU SÉRIES...</span>
         </button>
-        <button onclick="openSearchModal()" class="w-9 h-9 rounded-2xl gold-bg text-[#070D19] flex items-center justify-center font-black text-lg shrink-0 active:scale-95 transition" aria-label="Adicionar">
+        <button onclick="openSearchModal()" class="w-10 h-10 rounded-2xl gold-bg text-[#070D19] flex items-center justify-center font-black text-lg shrink-0 active:scale-95 transition" aria-label="Adicionar">
           +
         </button>
       </div>
     </header>
 
     <!-- Scrollable Main Content -->
-    <main id="main-content" class="flex-1 overflow-y-auto no-scrollbar px-4 sm:px-6 py-4 pb-24"></main>
+    <main id="main-content" class="flex-1 px-4 sm:px-6 py-5 pb-28"></main>
 
     <!-- Bottom Navigation -->
-    <nav class="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-5xl bg-[#070D19]/95 backdrop-blur-lg border-t sm:border-x border-[#D4AF37]/20 px-2 sm:px-6 py-2.5 z-20">
-      <div id="bottom-nav" class="grid grid-cols-5 gap-1 max-w-lg mx-auto"></div>
+    <nav class="hidden fixed bottom-0 left-0 right-0 bg-[#070D19]/95 backdrop-blur-lg border-t border-[#D4AF37]/20 px-2 py-2.5 z-20">
+      <div id="bottom-nav" class="max-w-5xl mx-auto grid grid-cols-5 gap-1"></div>
     </nav>
 
-    <!-- Episode / Recap Modal (Full-screen overlay, always on top of Search) -->
-    <div id="episode-modal" class="hidden fixed inset-0 z-50 bg-[#070D19] flex flex-col">
-      <div class="w-full max-w-3xl mx-auto flex-1 overflow-y-auto no-scrollbar bg-[#0D1628] sm:border-x sm:border-[#D4AF37]/20 shadow-2xl">
+    <!-- Fullscreen Details / Episodes / Recap Modal -->
+    <div id="episode-modal" class="hidden fixed inset-0 z-50 bg-[#070D19]/98 backdrop-blur-md flex flex-col overflow-y-auto no-scrollbar">
+      <div class="w-full max-w-4xl mx-auto min-h-full sm:min-h-0 sm:my-6 sm:rounded-3xl bg-[#0D1628] border border-[#D4AF37]/30 shadow-2xl">
         <div id="modal-content"></div>
       </div>
     </div>
 
     <!-- Search Modal -->
-    <div id="search-modal" class="hidden fixed inset-0 z-40 bg-[#070D19]/95 backdrop-blur-md flex flex-col">
-      <div class="w-full max-w-2xl mx-auto flex-1 flex flex-col overflow-hidden">
+    <div id="search-modal" class="hidden fixed inset-0 z-40 bg-[#070D19]/98 backdrop-blur-md flex flex-col">
+      <div class="max-w-4xl w-full mx-auto flex flex-col h-full">
         <div class="p-4 border-b border-[#D4AF37]/20 flex items-center gap-2">
-          <input id="search-input" oninput="renderSearchResults()" type="text" placeholder="Buscar no catálogo..." class="flex-1 bg-[#0D1628] border border-[#D4AF37]/35 rounded-2xl px-3.5 py-2.5 text-xs text-white outline-none focus:border-[#F3D572]" />
-          <button onclick="closeSearchModal()" class="px-3 py-2.5 rounded-2xl bg-[#0D1628] border border-[#D4AF37]/25 text-[9px] font-extrabold uppercase tracking-[0.12em] text-zinc-300">
+          <input id="search-input" oninput="handleSearchInput()" type="text" placeholder="Buscar filmes ou séries..." class="flex-1 bg-[#0D1628] border border-[#D4AF37]/35 rounded-2xl px-3.5 py-2.5 text-xs text-white outline-none focus:border-[#F3D572]" />
+          <button onclick="closeSearchModal()" class="px-3.5 py-2.5 rounded-2xl bg-[#0D1628] border border-[#D4AF37]/25 text-[10px] font-extrabold uppercase tracking-[0.12em] text-zinc-300">
             ✕
           </button>
         </div>
         <div id="search-results" class="flex-1 overflow-y-auto no-scrollbar p-4 space-y-2.5"></div>
         <div class="px-4 py-2.5 border-t border-[#D4AF37]/15 bg-[#0A1222]">
           <p id="tmdb-note" class="text-[8px] font-semibold uppercase tracking-[0.08em] text-zinc-400 text-center">
-            BUSCA EM TEMPO REAL • POWERED BY TMDB API
+            BUSCA INTEGRADA COM TMDB
           </p>
         </div>
       </div>
@@ -145,37 +147,7 @@
       </div>
     </div>
 
-    <!-- Auth Modal (Email, Google, Apple) -->
-    <div id="auth-modal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
-      <div class="w-full max-w-sm rounded-3xl bg-[#0D1628] border border-[#D4AF37]/35 p-5 shadow-2xl">
-        <div class="flex items-start justify-between gap-2 mb-4">
-          <div>
-            <h3 id="auth-modal-title" class="text-sm font-black uppercase tracking-[0.14em] text-white">ENTRAR NA CONTA</h3>
-            <p id="auth-modal-subtitle" class="text-[9px] text-zinc-400 mt-0.5">Salve seus filmes e séries com segurança.</p>
-          </div>
-          <button onclick="closeAuthModal()" class="w-7 h-7 rounded-xl bg-[#070D19] border border-[#D4AF37]/25 text-zinc-300 text-xs">✕</button>
-        </div>
-
-        <div class="space-y-2 mb-4">
-          <button onclick="socialLogin('google')" class="w-full py-2.5 px-3 rounded-2xl bg-white text-zinc-900 text-[10px] font-extrabold uppercase tracking-[0.08em] flex items-center justify-center gap-2 active:scale-[0.98] transition">
-            <span>G</span>
-            <span>CONTINUAR COM GOOGLE</span>
-          </button>
-        </div>
-
-        <div class="flex items-center gap-2 my-3">
-          <div class="flex-1 h-px bg-[#D4AF37]/20"></div>
-          <span class="text-[8px] font-bold uppercase tracking-[0.12em] text-zinc-500">OU E-MAIL</span>
-          <div class="flex-1 h-px bg-[#D4AF37]/20"></div>
-        </div>
-
-        <div class="space-y-2.5">
-          <input id="auth-email-input" type="email" placeholder="seu@email.com" class="w-full bg-[#070D19] border border-[#D4AF37]/25 rounded-2xl px-3.5 py-2.5 text-xs text-white outline-none focus:border-[#F3D572]" />
-          <input id="auth-password-input" type="password" placeholder="Sua senha (mín. 4 caracteres)" class="w-full bg-[#070D19] border border-[#D4AF37]/25 rounded-2xl px-3.5 py-2.5 text-xs text-white outline-none focus:border-[#F3D572]" />
-          <button onclick="submitEmailAuth()" id="auth-submit-btn" class="w-full py-2.5 rounded-2xl gold-bg text-[#070D19] text-[10px] font-extrabold uppercase tracking-[0.14em] active:scale-[0.98] transition">
-            ENTRAR / CRIAR CONTA
-          </button>
-    <!-- Auth Modal (Email, Google) -->
+    <!-- Auth Modal (Google & Email) -->
     <div id="auth-modal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
       <div class="w-full max-w-sm rounded-3xl bg-[#0D1628] border border-[#D4AF37]/35 p-5 shadow-2xl">
         <div id="auth-modal-body"></div>
@@ -187,6 +159,16 @@
   </div>
 
   <script>
+    // Supabase Configuration
+    const SUPABASE_URL = 'https://xqnavymctxbhgvbxyvjo.supabase.co';
+    const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_VSyLNTS0AIuksSKC88iUpA_umFS1hvJ';
+    const supabaseClient = (window.supabase && typeof window.supabase.createClient === 'function')
+      ? window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY)
+      : null;
+
+    const STORAGE_KEY_PREFIX = 'cinetrack_ai_state_v4_';
+    const AUTH_USER_KEY = 'cinetrack_ai_current_user_v1';
+
     const i18n = {
       pt: {
         subtitle: 'SEU GUIA DE ENTRETENIMENTO',
@@ -196,13 +178,6 @@
         nav_series: 'SÉRIES',
         nav_ai: 'IA',
         nav_profile: 'PERFIL',
-        home_title: 'VISÃO GERAL',
-        home_recent_movies: 'ÚLTIMOS FILMES',
-        home_recent_series: 'ÚLTIMAS SÉRIES',
-        home_see_all: 'VER TUDO',
-        home_empty_title: 'SUA LISTA ESTÁ VAZIA',
-        home_empty_desc: 'Busque filmes e séries no catálogo real do TMDB para começar a acompanhar tudo.',
-        home_cta: 'BUSCAR FILMES E SÉRIES',
         movies_title: 'SEUS FILMES',
         series_title: 'SUAS SÉRIES',
         filter_all: 'TODOS',
@@ -214,12 +189,6 @@
         mark_watched: 'ASSISTIR',
         watched_label: 'ASSISTIDO',
         episodes_label: 'EPS',
-        days_left: 'DIAS',
-        remind_on: 'LEMBRETE ATIVO',
-        remind_off: 'LEMBRAR-ME',
-        weekly_title: 'ESTREIA DA SEMANA',
-        weekly_movie: 'QUI • THE BATMAN: PARTE II (18 DIAS)',
-        weekly_series: 'SEX • RUPTURA T3 (23 DIAS)',
         quick_ep_btn: '+ EP',
         your_rating: 'SUA AVALIAÇÃO',
         personal_note_placeholder: 'ANOTAÇÃO CURTA...',
@@ -238,13 +207,13 @@
         time_any: 'QUALQUER',
         time_30m: '30 MIN',
         time_2h: '2 HORAS',
-        profile_title: 'PERFIL & PLANO PRO',
+        profile_title: 'PERFIL & CONTA',
         stat_movies: 'FILMES',
         stat_series: 'SÉRIES',
         stat_episodes: 'EPISÓDIOS',
         stat_hours: 'HORAS',
         os_lang_title: 'IDIOMA DO SISTEMA',
-        os_lang_desc: 'DETECÇÃO NATIVA SIMULADA',
+        os_lang_desc: 'ALTERNAR ENTRE PT-BR E EN-US',
         recap_title: 'RETROSPECTIVA 2026',
         recap_subtitle: 'SEU RESUMO PRONTO PARA COMPARTILHAR',
         recap_btn: 'VER CARD',
@@ -252,23 +221,13 @@
         export_desc: 'BAIXE SEU HISTÓRICO PARA BACKUP.',
         export_btn: 'EXPORTAR',
         toast_export: 'BACKUP JSON EXPORTADO',
-        pro_title: 'GRATUITO VS PRO',
-        pro_free: 'GRATUITO',
-        pro_paid: 'PRO',
-        pro_row1: 'Controle por episódio',
-        pro_row2: 'Recomendações IA',
-        pro_row3: 'Anúncios',
-        pro_row2_free: '5 / mês',
-        pro_row2_pro: 'Ilimitado',
-        pro_row3_free: 'Sim',
-        pro_row3_pro: 'Sem anúncios',
         remove_title: 'REMOVER TÍTULO?',
         remove_desc: 'Essa ação retira o item da sua lista.',
         cancel_btn: 'CANCELAR',
         remove_btn: 'REMOVER',
         close: 'FECHAR',
         empty_list: 'NENHUM TÍTULO NESTA LISTA.',
-        tmdb_note: 'BUSCA EM TEMPO REAL • POWERED BY TMDB API',
+        tmdb_note: 'BUSCA INTEGRADA COM TMDB',
         add_custom: 'ADICIONAR COMO TÍTULO PERSONALIZADO',
         toast_lang: 'IDIOMA: PORTUGUÊS (BR)',
         toast_movie_on: 'FILME MARCADO COMO ASSISTIDO',
@@ -277,8 +236,6 @@
         toast_ai_added_movie: 'ADICIONADO NA ABA FILMES',
         toast_ai_added_series: 'ADICIONADO NA ABA SÉRIES',
         toast_reward: '+1 SUGESTÃO DE IA LIBERADA',
-        toast_remind_on: 'LEMBRETE ATIVADO',
-        toast_remind_off: 'LEMBRETE REMOVIDO',
         toast_removed: 'TÍTULO REMOVIDO'
       },
       en: {
@@ -289,13 +246,6 @@
         nav_series: 'SERIES',
         nav_ai: 'AI',
         nav_profile: 'PROFILE',
-        home_title: 'OVERVIEW',
-        home_recent_movies: 'RECENT MOVIES',
-        home_recent_series: 'RECENT SERIES',
-        home_see_all: 'SEE ALL',
-        home_empty_title: 'YOUR LIST IS EMPTY',
-        home_empty_desc: 'Search movies and series on TMDB to start tracking everything you watch.',
-        home_cta: 'SEARCH MOVIES & SERIES',
         movies_title: 'YOUR MOVIES',
         series_title: 'YOUR SERIES',
         filter_all: 'ALL',
@@ -307,12 +257,6 @@
         mark_watched: 'WATCH',
         watched_label: 'WATCHED',
         episodes_label: 'EPS',
-        days_left: 'DAYS',
-        remind_on: 'REMINDER ON',
-        remind_off: 'REMIND ME',
-        weekly_title: 'THIS WEEK',
-        weekly_movie: 'THU • THE BATMAN: PART II (18 DAYS)',
-        weekly_series: 'FRI • SEVERANCE S3 (23 DAYS)',
         quick_ep_btn: '+ EP',
         your_rating: 'YOUR RATING',
         personal_note_placeholder: 'SHORT NOTE...',
@@ -331,13 +275,13 @@
         time_any: 'ANY',
         time_30m: '30 MIN',
         time_2h: '2 HOURS',
-        profile_title: 'PROFILE & PRO PLAN',
+        profile_title: 'PROFILE & ACCOUNT',
         stat_movies: 'MOVIES',
         stat_series: 'SERIES',
         stat_episodes: 'EPISODES',
         stat_hours: 'HOURS',
         os_lang_title: 'SYSTEM LANGUAGE',
-        os_lang_desc: 'SIMULATED NATIVE DETECTION',
+        os_lang_desc: 'SWITCH BETWEEN PT-BR AND EN-US',
         recap_title: '2026 RECAP',
         recap_subtitle: 'YOUR SHAREABLE YEAR IN REVIEW',
         recap_btn: 'VIEW CARD',
@@ -345,23 +289,13 @@
         export_desc: 'DOWNLOAD YOUR HISTORY BACKUP.',
         export_btn: 'EXPORT',
         toast_export: 'JSON BACKUP EXPORTED',
-        pro_title: 'FREE VS PRO',
-        pro_free: 'FREE',
-        pro_paid: 'PRO',
-        pro_row1: 'Episode tracking',
-        pro_row2: 'AI recommendations',
-        pro_row3: 'Ads',
-        pro_row2_free: '5 / mo',
-        pro_row2_pro: 'Unlimited',
-        pro_row3_free: 'Yes',
-        pro_row3_pro: 'Ad-free',
         remove_title: 'REMOVE TITLE?',
         remove_desc: 'This removes the item from your list.',
         cancel_btn: 'CANCEL',
         remove_btn: 'REMOVE',
         close: 'CLOSE',
         empty_list: 'NO TITLES IN THIS LIST.',
-        tmdb_note: 'REAL-TIME SEARCH • POWERED BY TMDB API',
+        tmdb_note: 'POWERED BY TMDB SEARCH',
         add_custom: 'ADD AS CUSTOM TITLE',
         toast_lang: 'LANGUAGE: ENGLISH (US)',
         toast_movie_on: 'MOVIE MARKED AS WATCHED',
@@ -370,8 +304,6 @@
         toast_ai_added_movie: 'ADDED TO MOVIES TAB',
         toast_ai_added_series: 'ADDED TO SERIES TAB',
         toast_reward: '+1 AI PICK UNLOCKED',
-        toast_remind_on: 'REMINDER ENABLED',
-        toast_remind_off: 'REMINDER REMOVED',
         toast_removed: 'TITLE REMOVED'
       }
     };
@@ -381,7 +313,7 @@
       activeTab: 'home',
       movieFilter: 'all',
       seriesFilter: 'watching',
-      aiQuota: 3,
+      aiQuota: 5,
       aiMaxQuota: 5,
       selectedMood: 'scifi',
       selectedTime: 'any',
@@ -394,62 +326,121 @@
       upcomingSeries: []
     };
 
-    const STORAGE_KEY_PREFIX = 'cinetrack_ai_state_v4_';
-          genre: { pt: 'Ação • Crime', en: 'Action • Crime' },
-          remind: true
-        },
-        {
-          id: 'dune3',
-          title: { pt: 'Duna: Messias', en: 'Dune: Messiah' },
-          daysLeft: 64,
-          releaseDate: '01 MAR 2027',
-          genre: { pt: 'Ficção • Épico', en: 'Sci-Fi • Epic' },
-          remind: false
-        }
-      ],
-      series: [],
-      upcomingSeries: [
-        {
-          id: 'sever-s3',
-          title: { pt: 'Ruptura • Temporada 3', en: 'Severance • Season 3' },
-          daysLeft: 23,
-          releaseDate: '19 JAN 2027',
-          genre: { pt: 'Ficção • Suspense', en: 'Sci-Fi • Thriller' },
-          remind: true
-        },
-        {
-          id: 'silo-s3',
-          title: { pt: 'Silo • Temporada 3', en: 'Silo • Season 3' },
-          daysLeft: 47,
-          releaseDate: '12 FEV 2027',
-          genre: { pt: 'Ficção • Mistério', en: 'Sci-Fi • Mystery' },
-          remind: false
-        }
-      ]
-    };
-
-    const STORAGE_KEY_PREFIX = 'cinetrack_ai_state_v3_';
-    const AUTH_USER_KEY = 'cinetrack_ai_current_user_v1';
-
-    const SUPABASE_URL = 'https://xqnavymctxbhgvbxyvjo.supabase.co';
-    const SUPABASE_ANON_KEY = 'sb_publishable_VSyLNTS0AIuksSKC88iUpA_umFS1hvJ';
-    const supabaseClient = (window.supabase && typeof window.supabase.createClient === 'function')
-      ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY)
-      : null;
-
+    let lastTmdbResults = [];
+    let searchDebounceTimer = null;
     let cloudSaveTimer = null;
 
+    const aiCatalog = [
+      {
+        id: 'interstellar',
+        type: 'movie',
+        mood: 'scifi',
+        time: '2h',
+        title: { pt: 'Interestelar', en: 'Interstellar' },
+        year: 2014,
+        rating: 8.7,
+        streaming: 'MAX',
+        genre: { pt: 'Ficção • Drama', en: 'Sci-Fi • Drama' },
+        desc: { pt: 'Uma viagem épica através de um buraco de minhoca para salvar a humanidade.', en: 'An epic journey through a wormhole to save humanity.' }
+      },
+      {
+        id: 'dark',
+        type: 'series',
+        mood: 'thriller',
+        time: '30m',
+        title: { pt: 'Dark', en: 'Dark' },
+        year: 2017,
+        rating: 8.7,
+        streaming: 'NETFLIX',
+        genre: { pt: 'Suspense • Ficção', en: 'Thriller • Sci-Fi' },
+        desc: { pt: 'O desaparecimento de crianças revela segredos que atravessam gerações.', en: 'Missing children unravel secrets spanning generations.' }
+      },
+      {
+        id: 'gladiator',
+        type: 'movie',
+        mood: 'epic',
+        time: '2h',
+        title: { pt: 'Gladiador', en: 'Gladiator' },
+        year: 2000,
+        rating: 8.5,
+        streaming: 'PRIME VIDEO',
+        genre: { pt: 'Épico • Ação', en: 'Epic • Action' },
+        desc: { pt: 'Um general traído luta como gladiador por justiça em Roma.', en: 'A betrayed general fights as a gladiator for justice in Rome.' }
+      },
+      {
+        id: 'bear',
+        type: 'series',
+        mood: 'drama',
+        time: '30m',
+        title: { pt: 'O Urso', en: 'The Bear' },
+        year: 2022,
+        rating: 8.6,
+        streaming: 'DISNEY+',
+        genre: { pt: 'Drama • Cozinha', en: 'Drama • Culinary' },
+        desc: { pt: 'Um chef premiado retorna para salvar a lanchonete da família.', en: 'An award-winning chef returns to save his family’s sandwich shop.' }
+      }
+    ];
+
+    function t(key) {
+      return (i18n[state.lang] && i18n[state.lang][key]) || key;
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.remove('hidden');
+      clearTimeout(window.__toastTimer);
+      window.__toastTimer = setTimeout(() => el.classList.add('hidden'), 2400);
+    }
+
     function getCurrentStorageKey() {
-      return state.user ? `${STORAGE_KEY_PREFIX}${state.user.email}` : `${STORAGE_KEY_PREFIX}guest`;
+      return STORAGE_KEY_PREFIX + (state.user ? state.user.email.toLowerCase() : 'guest');
     }
 
     function loadAuthUser() {
       try {
         const raw = localStorage.getItem(AUTH_USER_KEY);
-        if (raw) state.user = JSON.parse(raw);
+        state.user = raw ? JSON.parse(raw) : null;
       } catch (e) {
-        console.warn('Could not load user:', e);
+        state.user = null;
       }
+    }
+
+    function loadState() {
+      state.movies = [];
+      state.series = [];
+      state.upcomingMovies = [];
+      state.upcomingSeries = [];
+      try {
+        const raw = localStorage.getItem(getCurrentStorageKey());
+        if (raw) {
+          const saved = JSON.parse(raw);
+          if (saved.lang) state.lang = saved.lang;
+          if (Array.isArray(saved.movies)) state.movies = saved.movies;
+          if (Array.isArray(saved.series)) state.series = saved.series;
+          if (Array.isArray(saved.upcomingMovies)) state.upcomingMovies = saved.upcomingMovies;
+          if (Array.isArray(saved.upcomingSeries)) state.upcomingSeries = saved.upcomingSeries;
+          if (typeof saved.aiQuota === 'number') state.aiQuota = saved.aiQuota;
+        }
+      } catch (e) {
+        console.warn('Could not load state:', e);
+      }
+    }
+
+    function scheduleCloudSave(payload) {
+      if (!supabaseClient || !state.user || !state.user.id) return;
+      clearTimeout(cloudSaveTimer);
+      cloudSaveTimer = setTimeout(async () => {
+        try {
+          await supabaseClient.from('user_data').upsert({
+            user_id: state.user.id,
+            payload,
+            updated_at: new Date().toISOString()
+          });
+        } catch (e) {
+          console.warn('Cloud save failed:', e);
+        }
+      }, 600);
     }
 
     async function syncFromCloud() {
@@ -460,67 +451,24 @@
           .select('payload')
           .eq('user_id', state.user.id)
           .maybeSingle();
-        if (error) {
-          console.warn('Cloud load error:', error.message);
-          return;
-        }
-        if (data && data.payload && typeof data.payload === 'object') {
-          const saved = data.payload;
-          if (saved.lang) state.lang = saved.lang;
-          if (Array.isArray(saved.movies)) state.movies = saved.movies;
-          if (Array.isArray(saved.series)) state.series = saved.series;
-          if (Array.isArray(saved.upcomingMovies)) state.upcomingMovies = saved.upcomingMovies;
-          if (Array.isArray(saved.upcomingSeries)) state.upcomingSeries = saved.upcomingSeries;
-          if (typeof saved.aiQuota === 'number') state.aiQuota = saved.aiQuota;
+        if (!error && data && data.payload) {
+          const p = data.payload;
+          if (Array.isArray(p.movies)) state.movies = p.movies;
+          if (Array.isArray(p.series)) state.series = p.series;
+          if (Array.isArray(p.upcomingMovies)) state.upcomingMovies = p.upcomingMovies;
+          if (Array.isArray(p.upcomingSeries)) state.upcomingSeries = p.upcomingSeries;
+          if (typeof p.aiQuota === 'number') state.aiQuota = p.aiQuota;
+          if (p.lang) state.lang = p.lang;
+          try {
+            localStorage.setItem(getCurrentStorageKey(), JSON.stringify(p));
+          } catch (e) {}
           render();
         }
       } catch (e) {
-        console.warn('Could not sync from cloud:', e);
+        console.warn('Cloud sync failed:', e);
       }
     }
 
-    function scheduleCloudSave(payload) {
-      if (!supabaseClient || !state.user || !state.user.id) return;
-      clearTimeout(cloudSaveTimer);
-      cloudSaveTimer = setTimeout(async () => {
-        try {
-          const { error } = await supabaseClient
-            .from('user_data')
-            .upsert({
-              user_id: state.user.id,
-              payload,
-              updated_at: new Date().toISOString()
-            });
-          if (error) console.warn('Cloud save error:', error.message);
-        } catch (e) {
-          console.warn('Could not save to cloud:', e);
-        }
-      }, 600);
-    }
-
-    // Load saved user progress from localStorage
-    function loadState() {
-      try {
-        const raw = localStorage.getItem(getCurrentStorageKey());
-        if (!raw) {
-          state.movies = [];
-          state.series = [];
-          state.aiQuota = 5;
-          return;
-        }
-        const saved = JSON.parse(raw);
-        if (saved.lang) state.lang = saved.lang;
-        if (Array.isArray(saved.movies)) state.movies = saved.movies;
-        if (Array.isArray(saved.series)) state.series = saved.series;
-        if (Array.isArray(saved.upcomingMovies)) state.upcomingMovies = saved.upcomingMovies;
-        if (Array.isArray(saved.upcomingSeries)) state.upcomingSeries = saved.upcomingSeries;
-        if (typeof saved.aiQuota === 'number') state.aiQuota = saved.aiQuota;
-      } catch (e) {
-        console.warn('Could not load saved state:', e);
-      }
-    }
-
-    // Persist user progress to localStorage and Supabase Cloud (when signed in)
     function saveState() {
       const payload = {
         lang: state.lang,
@@ -536,148 +484,6 @@
         console.warn('Could not save state:', e);
       }
       scheduleCloudSave(payload);
-    }
-
-    function openAuthModal() {
-      document.getElementById('auth-modal').classList.remove('hidden');
-    }
-
-    function closeAuthModal() {
-      document.getElementById('auth-modal').classList.add('hidden');
-    }
-
-    function applyLogin(email, name, provider, id = null) {
-      state.user = { id, email: email.toLowerCase(), name, provider };
-      try { localStorage.setItem(AUTH_USER_KEY, JSON.stringify(state.user)); } catch (e) {}
-      loadState();
-      closeAuthModal();
-      render();
-      if (id) syncFromCloud();
-      showToast(state.lang === 'pt' ? `CONECTADO: ${name}` : `SIGNED IN: ${name}`);
-    }
-
-    async function submitEmailAuth() {
-      const email = (document.getElementById('auth-email-input').value || '').trim();
-      const pass = (document.getElementById('auth-password-input').value || '').trim();
-      if (!email || !email.includes('@') || pass.length < 6) {
-        showToast(state.lang === 'pt' ? 'E-MAIL VÁLIDO E SENHA (MÍN. 6)' : 'VALID EMAIL & PASSWORD (MIN 6)');
-        return;
-      }
-
-      if (!supabaseClient) {
-        applyLogin(email, email.split('@')[0], 'email');
-        return;
-      }
-
-      try {
-        showToast(state.lang === 'pt' ? 'CONECTANDO...' : 'CONNECTING...');
-        // Try sign in first
-        let { data, error } = await supabaseClient.auth.signInWithPassword({ email, password: pass });
-        if (error) {
-          // If user doesn't exist yet, create account automatically
-          const signUpRes = await supabaseClient.auth.signUp({ email, password: pass });
-          if (signUpRes.error) {
-            showToast(signUpRes.error.message.slice(0, 42));
-            return;
-          }
-          data = signUpRes.data;
-          if (!data.session) {
-            closeAuthModal();
-            showToast(state.lang === 'pt' ? 'CONFIRME O E-MAIL ENVIADO' : 'CHECK YOUR EMAIL TO CONFIRM');
-            return;
-          }
-        }
-        if (data && data.user) {
-          const name = (data.user.email || email).split('@')[0];
-          applyLogin(data.user.email || email, name, 'email', data.user.id);
-        }
-      } catch (e) {
-        showToast(state.lang === 'pt' ? 'ERRO AO CONECTAR' : 'CONNECTION ERROR');
-      }
-    }
-
-    async function socialLogin(provider) {
-      if (!supabaseClient) {
-        const label = provider === 'google' ? 'Google' : 'Apple';
-        applyLogin(provider === 'google' ? 'usuario@gmail.com' : 'usuario@icloud.com', `Conta ${label}`, provider);
-        return;
-      }
-      try {
-        const { error } = await supabaseClient.auth.signInWithOAuth({
-          provider,
-          options: { redirectTo: window.location.origin }
-        });
-        if (error) showToast(error.message.slice(0, 42));
-      } catch (e) {
-        showToast(state.lang === 'pt' ? 'PROVEDOR NÃO ATIVADO' : 'PROVIDER NOT ENABLED');
-      }
-    }
-
-    async function logoutUser() {
-      if (supabaseClient) {
-        try { await supabaseClient.auth.signOut(); } catch (e) {}
-      }
-      state.user = null;
-      try { localStorage.removeItem(AUTH_USER_KEY); } catch (e) {}
-      loadState();
-      render();
-      showToast(state.lang === 'pt' ? 'VOCÊ SAIU DA CONTA' : 'SIGNED OUT');
-    }
-
-    async function initSupabaseSession() {
-      if (!supabaseClient) return;
-      try {
-        const { data } = await supabaseClient.auth.getSession();
-        if (data && data.session && data.session.user) {
-          const u = data.session.user;
-          const name = (u.user_metadata && (u.user_metadata.full_name || u.user_metadata.name)) || (u.email || 'user').split('@')[0];
-          const provider = (u.app_metadata && u.app_metadata.provider) || 'email';
-          state.user = { id: u.id, email: (u.email || '').toLowerCase(), name, provider };
-          try { localStorage.setItem(AUTH_USER_KEY, JSON.stringify(state.user)); } catch (e) {}
-          await syncFromCloud();
-          render();
-        }
-      } catch (e) {
-        console.warn('Session init error:', e);
-      }
-    }
-
-    // Load saved user progress from localStorage
-    function loadState() {
-      try {
-        const raw = localStorage.getItem(getCurrentStorageKey());
-        if (!raw) {
-          state.movies = [];
-          state.series = [];
-          state.aiQuota = 5;
-          return;
-        }
-        const saved = JSON.parse(raw);
-        if (saved.lang) state.lang = saved.lang;
-        if (Array.isArray(saved.movies)) state.movies = saved.movies;
-        if (Array.isArray(saved.series)) state.series = saved.series;
-        if (Array.isArray(saved.upcomingMovies)) state.upcomingMovies = saved.upcomingMovies;
-        if (Array.isArray(saved.upcomingSeries)) state.upcomingSeries = saved.upcomingSeries;
-        if (typeof saved.aiQuota === 'number') state.aiQuota = saved.aiQuota;
-      } catch (e) {
-        console.warn('Could not load saved state:', e);
-      }
-    }
-
-    // Persist user progress to localStorage
-    function saveState() {
-      try {
-        localStorage.setItem(getCurrentStorageKey(), JSON.stringify({
-          lang: state.lang,
-          movies: state.movies,
-          series: state.series,
-          upcomingMovies: state.upcomingMovies,
-          upcomingSeries: state.upcomingSeries,
-          aiQuota: state.aiQuota
-        }));
-      } catch (e) {
-        console.warn('Could not save state:', e);
-      }
     }
 
     function openAuthModal() {
@@ -754,12 +560,10 @@
         showToast(state.lang === 'pt' ? 'E-MAIL VÁLIDO E SENHA (MÍN. 6)' : 'VALID EMAIL & PASSWORD (MIN 6)');
         return;
       }
-
       if (!supabaseClient) {
         showToast(state.lang === 'pt' ? 'SUPABASE NÃO CARREGADO' : 'SUPABASE NOT LOADED');
         return;
       }
-
       try {
         showToast(state.lang === 'pt' ? 'CONECTANDO...' : 'CONNECTING...');
         let { data, error } = await supabaseClient.auth.signInWithPassword({ email, password: pass });
@@ -830,93 +634,6 @@
       }
     }
 
-    const aiCatalog = [
-      {
-        id: 'interstellar',
-        type: 'movie',
-        mood: 'scifi',
-        time: '2h',
-        title: { pt: 'Interestelar', en: 'Interstellar' },
-        year: 2014,
-        rating: 8.7,
-        streaming: 'MAX',
-        genre: { pt: 'Ficção • Drama', en: 'Sci-Fi • Drama' },
-        desc: { pt: 'Uma viagem épica através de um buraco de minhoca para salvar a humanidade.', en: 'An epic journey through a wormhole to save humanity.' }
-      },
-      {
-        id: 'dark',
-        type: 'series',
-        mood: 'thriller',
-        time: '30m',
-        title: { pt: 'Dark', en: 'Dark' },
-        year: 2017,
-        rating: 8.7,
-        streaming: 'NETFLIX',
-        genre: { pt: 'Suspense • Ficção', en: 'Thriller • Sci-Fi' },
-        desc: { pt: 'O desaparecimento de crianças revela segredos que atravessam gerações.', en: 'Missing children unravel secrets spanning generations.' }
-      },
-      {
-        id: 'gladiator',
-        type: 'movie',
-        mood: 'epic',
-        time: '2h',
-        title: { pt: 'Gladiador', en: 'Gladiator' },
-        year: 2000,
-        rating: 8.5,
-        streaming: 'PRIME VIDEO',
-        genre: { pt: 'Épico • Ação', en: 'Epic • Action' },
-        desc: { pt: 'Um general traído luta como gladiador por justiça em Roma.', en: 'A betrayed general fights as a gladiator for justice in Rome.' }
-      },
-      {
-        id: 'bear',
-        type: 'series',
-        mood: 'drama',
-        time: '30m',
-        title: { pt: 'O Urso', en: 'The Bear' },
-        year: 2022,
-        rating: 8.6,
-        streaming: 'DISNEY+',
-        genre: { pt: 'Drama • Cozinha', en: 'Drama • Culinary' },
-        desc: { pt: 'Um chef premiado retorna para salvar a lanchonete da família.', en: 'An award-winning chef returns to save his family’s sandwich shop.' }
-      }
-    ];
-
-    const globalCatalog = [
-      ...aiCatalog,
-      {
-        id: 'inception',
-        type: 'movie',
-        title: { pt: 'A Origem', en: 'Inception' },
-        year: 2010,
-        rating: 8.8,
-        streaming: 'MAX',
-        genre: { pt: 'Ficção • Ação', en: 'Sci-Fi • Action' },
-        desc: { pt: 'Um ladrão que invade sonhos recebe a missão de plantar uma ideia.', en: 'A thief who enters dreams is tasked with planting an idea.' }
-      },
-      {
-        id: 'breakingbad',
-        type: 'series',
-        title: { pt: 'Breaking Bad', en: 'Breaking Bad' },
-        year: 2008,
-        rating: 9.5,
-        streaming: 'NETFLIX',
-        genre: { pt: 'Drama • Crime', en: 'Drama • Crime' },
-        desc: { pt: 'Um professor de química transforma sua vida ao entrar no submundo.', en: 'A chemistry teacher turns his life upside down in the underworld.' }
-      }
-    ];
-
-    function t(key) {
-      return (i18n[state.lang] && i18n[state.lang][key]) || key;
-    }
-
-    function showToast(msg) {
-      const el = document.getElementById('toast');
-      el.textContent = msg;
-      el.classList.remove('hidden');
-      clearTimeout(window.__toastTimer);
-      window.__toastTimer = setTimeout(() => el.classList.add('hidden'), 2200);
-    }
-
     function toggleLanguage() {
       state.lang = state.lang === 'pt' ? 'en' : 'pt';
       render();
@@ -939,7 +656,7 @@
     }
 
     function getSeriesProgress(series) {
-      const all = series.seasons.flatMap(s => s.episodes);
+      const all = (series.seasons || []).flatMap(s => s.episodes || []);
       const watched = all.filter(e => e.watched).length;
       const total = all.length || 1;
       return { watched, total, pct: Math.round((watched / total) * 100) };
@@ -963,27 +680,11 @@
       showToast(m.watched ? t('toast_movie_on') : t('toast_movie_off'));
     }
 
-    function toggleUpcomingMovieReminder(id) {
-      const m = state.upcomingMovies.find(x => x.id === id);
-      if (!m) return;
-      m.remind = !m.remind;
-      render();
-      showToast(m.remind ? t('toast_remind_on') : t('toast_remind_off'));
-    }
-
-    function toggleUpcomingSeriesReminder(id) {
-      const s = state.upcomingSeries.find(x => x.id === id);
-      if (!s) return;
-      s.remind = !s.remind;
-      render();
-      showToast(s.remind ? t('toast_remind_on') : t('toast_remind_off'));
-    }
-
     function quickWatchNextEp(id, ev) {
       if (ev) ev.stopPropagation();
       const s = state.series.find(x => x.id === id);
       if (!s) return;
-      const next = s.seasons.flatMap(se => se.episodes).find(e => !e.watched);
+      const next = (s.seasons || []).flatMap(se => se.episodes || []).find(e => !e.watched);
       if (!next) return;
       next.watched = true;
       const p = getSeriesProgress(s);
@@ -1000,20 +701,7 @@
       ep.watched = !ep.watched;
       const p = getSeriesProgress(s);
       s.status = p.watched === p.total ? 'completed' : 'watching';
-      openSeriesModal(seriesId, seasonIdx);
-      render();
-      showToast(t('toast_ep_updated'));
-    }
-
-    function toggleSeasonWatched(seriesId, seasonIdx) {
-      const s = state.series.find(x => x.id === seriesId);
-      if (!s || !s.seasons[seasonIdx]) return;
-      const season = s.seasons[seasonIdx];
-      const allWatched = season.episodes.every(e => e.watched);
-      season.episodes.forEach(e => { e.watched = !allWatched; });
-      const p = getSeriesProgress(s);
-      s.status = p.watched === p.total ? 'completed' : 'watching';
-      openSeriesModal(seriesId, seasonIdx);
+      openSeriesModal(seriesId);
       render();
       showToast(t('toast_ep_updated'));
     }
@@ -1040,6 +728,7 @@
       const input = document.getElementById('series-note-input');
       if (!s || !input) return;
       s.note = input.value.trim();
+      saveState();
       showToast(t('toast_note_saved'));
     }
 
@@ -1071,61 +760,37 @@
       showToast(t('toast_removed'));
     }
 
-    function openSeriesModal(id, selectedSeasonIdx = 0) {
+    function openSeriesModal(id) {
       const series = state.series.find(s => s.id === id);
       if (!series) return;
       const p = getSeriesProgress(series);
-      const sIdx = Math.max(0, Math.min(series.seasons.length - 1, selectedSeasonIdx));
-      const season = series.seasons[sIdx];
-      const seasonWatchedCount = season ? season.episodes.filter(e => e.watched).length : 0;
-      const seasonAllWatched = season ? season.episodes.every(e => e.watched) : false;
-
-      const seasonTabsHtml = series.seasons.length > 1 ? `
-        <div class="mt-4 flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-1">
-          ${series.seasons.map((se, idx) => `
-            <button onclick="openSeriesModal('${series.id}', ${idx})" class="px-3 py-1.5 rounded-xl text-[9px] font-extrabold uppercase tracking-[0.12em] shrink-0 border transition ${idx === sIdx ? 'gold-bg text-[#070D19] border-[#F3D572]' : 'bg-[#070D19]/75 text-zinc-300 border-[#D4AF37]/20 hover:border-[#D4AF37]/45'}">
-              T${se.number}
-            </button>
-          `).join('')}
-        </div>
-      ` : '';
-
-      const episodesHtml = season ? `
-        <div class="mt-3">
-          <div class="flex items-center justify-between gap-2 mb-2.5">
-            <p class="text-[9px] font-extrabold uppercase tracking-[0.14em] text-[#D4AF37]">
-              T${season.number} • ${seasonWatchedCount}/${season.episodes.length} ${t('episodes_label')}
-            </p>
-            <button onclick="toggleSeasonWatched('${series.id}', ${sIdx})" class="px-2.5 py-1.5 rounded-xl text-[8px] font-extrabold uppercase tracking-[0.08em] border transition ${seasonAllWatched ? 'bg-[#070D19] border-[#D4AF37]/30 text-zinc-300' : 'bg-[#D4AF37]/15 border-[#F3D572]/60 text-[#F3D572]'}">
-              ${seasonAllWatched
-                ? (state.lang === 'pt' ? 'DESMARCAR TEMPORADA' : 'UNMARK SEASON')
-                : (state.lang === 'pt' ? '✓ MARCAR TEMPORADA' : '✓ MARK SEASON')}
-            </button>
-          </div>
+      const episodesHtml = (series.seasons || []).map((season, sIdx) => `
+        <div class="mt-5">
+          <p class="text-[10px] font-extrabold uppercase tracking-[0.14em] text-[#D4AF37] mb-2">T${season.number} • ${season.episodes.length} ${t('episodes_label')}</p>
           <div class="space-y-1.5">
             ${season.episodes.map(ep => `
               <button onclick="toggleEpisode('${series.id}', ${sIdx}, ${ep.num})" class="w-full flex items-center justify-between gap-2 px-3 py-2.5 rounded-2xl bg-[#070D19]/75 border ${ep.watched ? 'border-[#D4AF37]/45' : 'border-[#D4AF37]/15'} text-left active:scale-[0.98] transition">
                 <div class="min-w-0">
                   <span class="text-[9px] font-extrabold text-[#D4AF37] mr-1.5">EP ${ep.num}</span>
-                  <span class="text-[11px] font-semibold ${ep.watched ? 'text-white' : 'text-zinc-300'}">${ep.title[state.lang]}</span>
+                  <span class="text-[11px] font-semibold ${ep.watched ? 'text-white' : 'text-zinc-300'}">${ep.title[state.lang] || ep.title.pt}</span>
                 </div>
                 <span class="w-5 h-5 rounded-full flex items-center justify-center text-[10px] font-black shrink-0 ${ep.watched ? 'gold-bg text-[#070D19]' : 'border border-[#D4AF37]/40 text-transparent'}">✓</span>
               </button>
             `).join('')}
           </div>
         </div>
-      ` : '';
+      `).join('');
 
       document.getElementById('modal-content').innerHTML = `
-        <div class="p-5">
-          <div class="flex items-start justify-between gap-2 mb-3">
+        <div class="p-5 sm:p-6">
+          <div class="flex items-start justify-between gap-2 mb-4">
             <div>
-              <h3 class="text-base font-black uppercase tracking-[0.08em] text-white">${series.title[state.lang]}</h3>
-              <p class="text-[10px] text-zinc-400 mt-0.5">${series.year} • ${series.genre[state.lang]}</p>
+              <h3 class="text-lg sm:text-xl font-black uppercase tracking-[0.06em] text-white">${series.title[state.lang] || series.title.pt}</h3>
+              <p class="text-[10px] text-zinc-400 mt-0.5">${series.year} • ${series.genre[state.lang] || series.genre.pt}</p>
             </div>
-            <div class="flex items-center gap-1.5">
-              <button onclick="promptDelete('series', '${series.id}', event)" class="w-8 h-8 rounded-xl bg-red-500/15 border border-red-400/30 text-red-300 text-xs">🗑</button>
-              <button onclick="closeModal()" class="w-8 h-8 rounded-xl bg-[#070D19] border border-[#D4AF37]/25 text-zinc-300 text-xs">✕</button>
+            <div class="flex items-center gap-2">
+              <button onclick="promptDelete('series', '${series.id}', event)" class="w-9 h-9 rounded-xl bg-red-500/15 border border-red-400/30 text-red-300 text-xs">🗑</button>
+              <button onclick="closeModal()" class="w-9 h-9 rounded-xl bg-[#070D19] border border-[#D4AF37]/25 text-zinc-300 text-xs">✕</button>
             </div>
           </div>
 
@@ -1150,7 +815,6 @@
             </div>
           </div>
 
-          ${seasonTabsHtml}
           ${episodesHtml}
         </div>
       `;
@@ -1162,352 +826,13 @@
       document.getElementById('episode-modal').classList.add('hidden');
     }
 
-    function getRecapHighlights() {
-      const s = getStats();
-      let topSeries = state.series[0];
-      let maxEps = -1;
-      state.series.forEach(item => {
-        const p = getSeriesProgress(item);
-        if (p.watched > maxEps) {
-          maxEps = p.watched;
-          topSeries = item;
-        }
-      });
-      const genreCounts = {};
-      state.movies.forEach(m => {
-        const g = (m.genre[state.lang] || '').split('•')[0].trim();
-        if (g) genreCounts[g] = (genreCounts[g] || 0) + 1;
-      });
-      state.series.forEach(se => {
-        const g = (se.genre[state.lang] || '').split('•')[0].trim();
-        if (g) genreCounts[g] = (genreCounts[g] || 0) + 1;
-      });
-      let topGenre = state.lang === 'pt' ? 'Ficção' : 'Sci-Fi';
-      let maxG = 0;
-      Object.entries(genreCounts).forEach(([g, c]) => {
-        if (c > maxG) { maxG = c; topGenre = g; }
-      });
-      return {
-        ...s,
-        topSeriesTitle: topSeries ? topSeries.title[state.lang] : '—',
-        topSeriesEps: maxEps > 0 ? maxEps : 0,
-        topGenre
-      };
-    }
-
-    function openRecapModal(step = 0) {
-      clearTimeout(window.__recapTimer);
-      const r = getRecapHighlights();
-      const totalSlides = 5;
-      const clampedStep = Math.max(0, Math.min(totalSlides - 1, step));
-
-      const moviePct = r.totalHours > 0 ? Math.round((r.movieHours / r.totalHours) * 100) : 50;
-      const seriesPct = 100 - moviePct;
-
-      const barsHtml = Array.from({ length: totalSlides }).map((_, idx) => {
-        if (idx < clampedStep) return `<div class="h-1 flex-1 rounded-full bg-[#F3D572]"></div>`;
-        if (idx === clampedStep) return `<div class="h-1 flex-1 rounded-full bg-white/20 overflow-hidden"><div class="h-full gold-bg story-bar-active"></div></div>`;
-        return `<div class="h-1 flex-1 rounded-full bg-white/20"></div>`;
-      }).join('');
-
-      let slideHtml = '';
-      if (clampedStep === 0) {
-        slideHtml = `
-          <div class="animate-fade-up py-6">
-            <span class="inline-block px-3 py-1 rounded-full text-[9px] font-extrabold uppercase tracking-[0.16em] gold-bg text-[#070D19] mb-4">${t('recap_title')}</span>
-            <p class="text-[11px] font-bold uppercase tracking-[0.14em] text-[#D4AF37]">${state.lang === 'pt' ? 'EM 2026 VOCÊ MARATONOU' : 'IN 2026 YOU WATCHED'}</p>
-            <p class="text-5xl font-black gold-text my-3">${r.totalHours}H</p>
-            <p class="text-[11px] text-zinc-300 leading-relaxed">${state.lang === 'pt' ? 'De histórias épicas, reviravoltas e grandes atuações no seu CineTrack AI.' : 'Of epic stories, twists and unforgettable performances on CineTrack AI.'}</p>
-          </div>
-        `;
-      } else if (clampedStep === 1) {
-        slideHtml = `
-          <div class="animate-fade-up py-5">
-            <p class="text-[10px] font-extrabold uppercase tracking-[0.18em] text-[#D4AF37] mb-3">${state.lang === 'pt' ? 'FILMES VS SÉRIES' : 'MOVIES VS SERIES'}</p>
-            <div class="grid grid-cols-2 gap-3 my-4">
-              <div class="rounded-2xl bg-[#070D19]/80 border border-[#D4AF37]/30 p-3">
-                <p class="text-xs font-bold uppercase text-zinc-400">${t('stat_movies')}</p>
-                <p class="text-3xl font-black text-white mt-1">${r.movieHours}H</p>
-                <p class="text-[9px] text-[#D4AF37] font-bold mt-1">${moviePct}%</p>
-              </div>
-              <div class="rounded-2xl bg-[#070D19]/80 border border-[#D4AF37]/30 p-3">
-                <p class="text-xs font-bold uppercase text-zinc-400">${t('stat_series')}</p>
-                <p class="text-3xl font-black gold-text mt-1">${r.seriesHours}H</p>
-                <p class="text-[9px] text-[#D4AF37] font-bold mt-1">${seriesPct}%</p>
-              </div>
-            </div>
-            <div class="w-full h-3 rounded-full overflow-hidden flex border border-[#D4AF37]/30 bg-[#070D19]">
-              <div class="h-full bg-white/80 transition-all" style="width:${moviePct}%"></div>
-              <div class="h-full gold-bg transition-all" style="width:${seriesPct}%"></div>
-            </div>
-          </div>
-        `;
-      } else if (clampedStep === 2) {
-        slideHtml = `
-          <div class="animate-fade-up py-6">
-            <p class="text-[10px] font-extrabold uppercase tracking-[0.18em] text-[#D4AF37] mb-2">${state.lang === 'pt' ? 'SUA SÉRIE MAIS VISTA' : 'YOUR MOST WATCHED SERIES'}</p>
-            <div class="w-14 h-14 mx-auto my-3 rounded-2xl gold-bg text-[#070D19] flex items-center justify-center text-2xl font-black shadow-lg">📺</div>
-            <h3 class="text-xl font-black uppercase tracking-[0.08em] text-white">${r.topSeriesTitle}</h3>
-            <p class="text-xs font-bold gold-text mt-2">${r.topSeriesEps} ${t('episodes_label')} ${state.lang === 'pt' ? 'ASSISTIDOS' : 'WATCHED'}</p>
-          </div>
-        `;
-      } else if (clampedStep === 3) {
-        slideHtml = `
-          <div class="animate-fade-up py-6">
-            <p class="text-[10px] font-extrabold uppercase tracking-[0.18em] text-[#D4AF37] mb-2">${state.lang === 'pt' ? 'SEU GÊNERO FAVORITO' : 'YOUR TOP GENRE'}</p>
-            <div class="w-14 h-14 mx-auto my-3 rounded-2xl bg-[#070D19] border border-[#F3D572]/60 text-[#F3D572] flex items-center justify-center text-2xl shadow-lg">★</div>
-            <h3 class="text-2xl font-black uppercase tracking-[0.12em] gold-text">${r.topGenre}</h3>
-            <p class="text-[11px] text-zinc-300 mt-2">${state.lang === 'pt' ? 'Foi o estilo que mais dominou a sua lista este ano!' : 'The style that ruled your watchlist this year!'}</p>
-          </div>
-        `;
-      } else {
-        slideHtml = `
-          <div class="animate-fade-up py-2">
-            <span class="inline-block px-3 py-1 rounded-full text-[9px] font-extrabold uppercase tracking-[0.16em] gold-bg text-[#070D19] mb-2">${state.lang === 'pt' ? 'RESUMÃO 2026' : '2026 SUMMARY'}</span>
-            <h3 class="text-lg font-black uppercase tracking-[0.14em] text-white">CINETRACK <span class="gold-text">AI</span></h3>
-            <div class="grid grid-cols-3 gap-2 my-3.5">
-              <div class="rounded-2xl bg-[#070D19]/80 border border-[#D4AF37]/30 p-2.5">
-                <p class="text-lg font-black gold-text">${r.moviesWatched}</p>
-                <p class="text-[7px] font-bold uppercase tracking-[0.1em] text-zinc-400 mt-0.5">${t('stat_movies')} (${r.movieHours}H)</p>
-              </div>
-              <div class="rounded-2xl bg-[#070D19]/80 border border-[#D4AF37]/30 p-2.5">
-                <p class="text-lg font-black gold-text">${r.seriesWatched}</p>
-                <p class="text-[7px] font-bold uppercase tracking-[0.1em] text-zinc-400 mt-0.5">${t('stat_series')} (${r.episodesWatched} ${t('episodes_label')})</p>
-              </div>
-              <div class="rounded-2xl bg-[#070D19]/80 border border-[#D4AF37]/30 p-2.5">
-                <p class="text-lg font-black gold-text">${r.totalHours}H</p>
-                <p class="text-[7px] font-bold uppercase tracking-[0.1em] text-zinc-400 mt-0.5">${t('stat_hours')}</p>
-              </div>
-            </div>
-            <div class="space-y-1.5 text-left rounded-2xl bg-[#070D19]/65 border border-[#D4AF37]/20 p-3 text-[10px]">
-              <div class="flex justify-between"><span class="text-zinc-400">${state.lang === 'pt' ? 'SÉRIE #1' : 'TOP SERIES'}</span><span class="font-bold text-white">${r.topSeriesTitle}</span></div>
-              <div class="flex justify-between"><span class="text-zinc-400">${state.lang === 'pt' ? 'GÊNERO #1' : 'TOP GENRE'}</span><span class="font-bold gold-text">${r.topGenre}</span></div>
-            </div>
-          </div>
-        `;
-      }
-
-      document.getElementById('modal-content').innerHTML = `
-        <div class="p-5 text-center bg-gradient-to-br from-[#13203A] via-[#0D1628] to-[#2B220B] relative">
-          <div class="flex items-center gap-1.5 mb-3">${barsHtml}</div>
-          <div class="flex justify-end mb-1">
-            <button onclick="closeModal()" class="w-7 h-7 rounded-full bg-[#070D19]/70 border border-[#D4AF37]/30 text-zinc-300 text-[10px]">✕</button>
-          </div>
-          ${slideHtml}
-          <div class="grid grid-cols-2 gap-2 mt-4">
-            ${clampedStep > 0
-              ? `<button onclick="openRecapModal(${clampedStep - 1})" class="py-2.5 rounded-2xl bg-[#070D19] border border-[#D4AF37]/30 text-zinc-200 text-[9px] font-extrabold uppercase tracking-[0.14em]">${state.lang === 'pt' ? 'ANTERIOR' : 'PREV'}</button>`
-              : `<button onclick="closeModal()" class="py-2.5 rounded-2xl bg-[#070D19] border border-[#D4AF37]/20 text-zinc-400 text-[9px] font-extrabold uppercase tracking-[0.14em]">${t('close')}</button>`
-            }
-            ${clampedStep < totalSlides - 1
-              ? `<button onclick="openRecapModal(${clampedStep + 1})" class="py-2.5 rounded-2xl gold-bg text-[#070D19] text-[9px] font-extrabold uppercase tracking-[0.14em]">${state.lang === 'pt' ? 'PRÓXIMO' : 'NEXT'}</button>`
-              : `<button onclick="openRecapModal(0)" class="py-2.5 rounded-2xl gold-bg text-[#070D19] text-[9px] font-extrabold uppercase tracking-[0.14em]">${state.lang === 'pt' ? 'REVER' : 'REPLAY'}</button>`
-            }
-          </div>
-        </div>
-      `;
-      document.getElementById('episode-modal').classList.remove('hidden');
-
-      if (clampedStep < totalSlides - 1) {
-        window.__recapTimer = setTimeout(() => openRecapModal(clampedStep + 1), 4500);
-      }
-    }
-
-    function exportDataJson() {
-      const payload = JSON.stringify({ exportedAt: new Date().toISOString(), movies: state.movies, series: state.series }, null, 2);
-      const blob = new Blob([payload], { type: 'application/json' });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = 'cinetrack-ai-backup.json';
-      a.click();
-      URL.revokeObjectURL(url);
-      showToast(t('toast_export'));
-    }
-
-    function selectMood(mood) {
-      state.selectedMood = mood;
-      render();
-    }
-
-    function selectTimeFilter(tf) {
-      state.selectedTime = tf;
-      render();
-    }
-
-    function generateAiPick() {
-      if (state.aiQuota <= 0) return;
-      const pool = aiCatalog.filter(i =>
-        (state.selectedMood ? i.mood === state.selectedMood : true) &&
-        (state.selectedTime === 'any' || i.time === state.selectedTime)
-      );
-      const pick = pool[0] || aiCatalog.find(i => i.mood === state.selectedMood) || aiCatalog[0];
-      state.lastAiPick = pick;
-      state.aiQuota -= 1;
-      render();
-    }
-
-    function watchRewardAd() {
-      state.aiQuota = Math.min(state.aiMaxQuota, state.aiQuota + 1);
-      render();
-      showToast(t('toast_reward'));
-    }
-
-    function addCatalogItem(id) {
-      const item = globalCatalog.find(x => x.id === id);
-      if (!item) return;
-      if (item.type === 'movie') {
-        if (!state.movies.some(m => m.id === item.id)) {
-          state.movies.unshift({
-            id: item.id,
-            title: item.title,
-            year: item.year,
-            duration: '2h 10m',
-            genre: item.genre,
-            rating: item.rating,
-            streaming: item.streaming || 'MAX',
-            userRating: 0,
-            note: '',
-            watched: false,
-            gradient: 'from-[#13203A] via-[#0D1628] to-[#070D19]'
-          });
-        }
-        showToast(t('toast_ai_added_movie'));
-      } else {
-        if (!state.series.some(s => s.id === item.id)) {
-          state.series.unshift({
-            id: item.id,
-            title: item.title,
-            year: item.year,
-            genre: item.genre,
-            rating: item.rating,
-            streaming: item.streaming || 'NETFLIX',
-            userRating: 0,
-            note: '',
-            status: 'watching',
-            gradient: 'from-[#13203A] via-[#0D1628] to-[#070D19]',
-            seasons: [{ number: 1, episodes: [
-              { num: 1, title: { pt: 'Episódio 1', en: 'Episode 1' }, watched: false },
-              { num: 2, title: { pt: 'Episódio 2', en: 'Episode 2' }, watched: false }
-            ]}]
-          });
-        }
-        showToast(t('toast_ai_added_series'));
-      }
-      closeSearchModal();
-      render();
-    }
-
-    async function addTmdbItem(id) {
-      const item = lastTmdbResults.find(x => x.id === id);
-      if (!item) return;
-      if (item.type === 'movie') {
-        if (!state.movies.some(m => m.id === item.id)) {
-          state.movies.unshift({
-            id: item.id,
-            title: { pt: item.title, en: item.title },
-            year: item.year || '—',
-            duration: '2h 00m',
-            genre: { pt: 'Filme • TMDB', en: 'Movie • TMDB' },
-            rating: item.rating || 0,
-            posterUrl: item.posterUrl || '',
-            streaming: '',
-            userRating: 0,
-            note: item.overview || '',
-            watched: false,
-            gradient: 'from-[#13203A] via-[#0D1628] to-[#070D19]'
-          });
-        }
-        showToast(t('toast_ai_added_movie'));
-      } else {
-        if (!state.series.some(s => s.id === item.id)) {
-          showToast(state.lang === 'pt' ? 'CARREGANDO TEMPORADAS...' : 'LOADING SEASONS...');
-          let realSeasons = null;
-          try {
-            const langParam = state.lang === 'pt' ? 'pt-BR' : 'en-US';
-            const res = await fetch(`/api/search?tvId=${encodeURIComponent(item.tmdbId)}&lang=${langParam}`);
-            if (res.ok) {
-              const data = await res.json();
-              if (Array.isArray(data.seasons) && data.seasons.length > 0) {
-                realSeasons = data.seasons;
-              }
-            }
-          } catch (e) {
-            console.warn('Could not load real seasons:', e);
-          }
-
-          state.series.unshift({
-            id: item.id,
-            title: { pt: item.title, en: item.title },
-            year: item.year || '—',
-            genre: { pt: 'Série • TMDB', en: 'Series • TMDB' },
-            rating: item.rating || 0,
-            posterUrl: item.posterUrl || '',
-            streaming: '',
-            userRating: 0,
-            note: item.overview || '',
-            status: 'watching',
-            gradient: 'from-[#13203A] via-[#0D1628] to-[#070D19]',
-            seasons: realSeasons || [{ number: 1, episodes: [
-              { num: 1, title: { pt: 'Episódio 1', en: 'Episode 1' }, watched: false },
-              { num: 2, title: { pt: 'Episódio 2', en: 'Episode 2' }, watched: false }
-            ]}]
-          });
-        }
-        showToast(t('toast_ai_added_series'));
-      }
-      closeSearchModal();
-      render();
-    }
-
-    function addCustomTitle(name) {
-      const clean = (name || '').trim();
-      if (!clean) return;
-      const id = 'custom-' + Date.now();
-      if (state.activeTab === 'series') {
-        state.series.unshift({
-          id,
-          title: { pt: clean, en: clean },
-          year: 2026,
-          genre: { pt: 'Personalizado', en: 'Custom' },
-          rating: 0,
-          streaming: '',
-          userRating: 0,
-          note: '',
-          status: 'watching',
-          gradient: 'from-[#13203A] via-[#0D1628] to-[#070D19]',
-          seasons: [{ number: 1, episodes: [
-            { num: 1, title: { pt: 'Episódio 1', en: 'Episode 1' }, watched: false }
-          ]}]
-        });
-        showToast(t('toast_ai_added_series'));
-      } else {
-        state.movies.unshift({
-          id,
-          title: { pt: clean, en: clean },
-          year: 2026,
-          duration: '2h 00m',
-          genre: { pt: 'Personalizado', en: 'Custom' },
-          rating: 0,
-          streaming: '',
-          userRating: 0,
-          note: '',
-          watched: false,
-          gradient: 'from-[#13203A] via-[#0D1628] to-[#070D19]'
-        });
-        showToast(t('toast_ai_added_movie'));
-      }
-      closeSearchModal();
-      render();
-    }
-
     function openSearchModal() {
       const input = document.getElementById('search-input');
       input.value = '';
       input.placeholder = t('search_placeholder');
       document.getElementById('tmdb-note').textContent = t('tmdb_note');
       document.getElementById('search-modal').classList.remove('hidden');
-      renderSearchResults();
+      renderCatalogList(aiCatalog, '');
       setTimeout(() => input.focus(), 80);
     }
 
@@ -1515,42 +840,26 @@
       document.getElementById('search-modal').classList.add('hidden');
     }
 
-    let searchDebounceTimer = null;
-    let lastTmdbResults = [];
-
-    function renderSearchResults() {
+    function handleSearchInput() {
       const q = (document.getElementById('search-input').value || '').trim();
-      const box = document.getElementById('search-results');
-
+      clearTimeout(searchDebounceTimer);
       if (!q) {
-        renderCatalogList(globalCatalog, '');
+        renderCatalogList(aiCatalog, '');
         return;
       }
-
-      box.innerHTML = `<p class="text-center text-[10px] font-bold uppercase tracking-[0.14em] text-[#D4AF37] py-6">${state.lang === 'pt' ? 'BUSCANDO NO TMDB...' : 'SEARCHING TMDB...'}</p>`;
-
-      clearTimeout(searchDebounceTimer);
+      document.getElementById('search-results').innerHTML = `<p class="text-center text-[10px] font-bold uppercase tracking-[0.12em] text-[#D4AF37] py-6">${state.lang === 'pt' ? 'BUSCANDO...' : 'SEARCHING...'}</p>`;
       searchDebounceTimer = setTimeout(async () => {
         try {
           const langParam = state.lang === 'pt' ? 'pt-BR' : 'en-US';
           const res = await fetch(`/api/search?q=${encodeURIComponent(q)}&lang=${langParam}`);
-          if (!res.ok) throw new Error('Proxy unavailable');
+          if (!res.ok) throw new Error('Search failed');
           const data = await res.json();
-          if (Array.isArray(data.results) && data.results.length > 0) {
-            lastTmdbResults = data.results;
-            renderTmdbResults(data.results, q);
-            return;
-          }
-          renderTmdbResults([], q);
-        } catch (err) {
-          // Fallback to local catalog if running offline or outside Netlify
-          const matches = globalCatalog.filter(i =>
-            i.title[state.lang].toLowerCase().includes(q.toLowerCase()) ||
-            i.genre[state.lang].toLowerCase().includes(q.toLowerCase())
-          );
-          renderCatalogList(matches, q);
+          lastTmdbResults = data.results || [];
+          renderTmdbResults(lastTmdbResults, q);
+        } catch (e) {
+          renderCatalogList([], q);
         }
-      }, 380);
+      }, 320);
     }
 
     function renderTmdbResults(results, q) {
@@ -1573,103 +882,414 @@
             </div>
             <h4 class="text-xs font-extrabold uppercase tracking-[0.06em] text-white mt-1 truncate">${item.title}</h4>
             <p class="text-[9px] text-zinc-400 mt-0.5 line-clamp-2">${item.overview || (state.lang === 'pt' ? 'Toque para ver detalhes, elenco e criador.' : 'Tap to view details, cast and creator.')}</p>
+          </div>
+          <button onclick="event.stopPropagation(); addTmdbItem('${item.id}')" class="px-3 py-2 rounded-xl gold-bg text-[#070D19] text-[9px] font-extrabold uppercase tracking-[0.1em] shrink-0">+</button>
+        </div>
+      `).join('');
+      box.innerHTML = (cardsHtml || `<p class="text-center text-[10px] text-zinc-400 py-6">${state.lang === 'pt' ? 'Nenhum resultado encontrado.' : 'No results found.'}</p>`) + customHtml;
+    }
+
+    function renderCatalogList(matches, q) {
+      const box = document.getElementById('search-results');
+      const customHtml = q ? `
+        <button onclick="addCustomTitle('${q.replace(/'/g, '')}')" class="w-full p-3 rounded-2xl border border-dashed border-[#D4AF37]/50 text-[#F3D572] text-[10px] font-extrabold uppercase tracking-[0.1em] hover:bg-[#D4AF37]/10 transition">
+          + ${t('add_custom')}: "${q}"
+        </button>
+      ` : '';
+      box.innerHTML = matches.map(item => `
+        <div class="luxury-card rounded-2xl p-3 flex items-start justify-between gap-3">
+          <div class="min-w-0">
+            <div class="flex items-center gap-1.5">
+              <span class="px-1.5 py-0.5 rounded bg-[#D4AF37]/15 text-[#F3D572] text-[7px] font-extrabold uppercase tracking-[0.1em]">${item.type === 'movie' ? t('nav_movies') : t('nav_series')}</span>
+              ${item.streaming ? `<span class="px-1.5 py-0.5 rounded bg-[#070D19] border border-[#D4AF37]/25 text-zinc-300 text-[7px] font-bold uppercase">${item.streaming}</span>` : ''}
+            </div>
+            <h4 class="text-xs font-extrabold uppercase tracking-[0.06em] text-white mt-1">${item.title[state.lang]}</h4>
+            <p class="text-[9px] text-zinc-400 mt-0.5 line-clamp-2">${item.desc[state.lang]}</p>
+          </div>
+          <button onclick="addCatalogItem('${item.id}')" class="px-3 py-2 rounded-xl gold-bg text-[#070D19] text-[9px] font-extrabold uppercase tracking-[0.1em] shrink-0">+</button>
+        </div>
+      `).join('') + customHtml;
+    }
+
+    async function openTmdbDetailsModal(tmdbId, mediaType, localId) {
+      closeSearchModal();
+      const modal = document.getElementById('episode-modal');
+      const content = document.getElementById('modal-content');
+      modal.classList.remove('hidden');
+      content.innerHTML = `<div class="p-10 text-center text-[10px] font-bold uppercase tracking-[0.14em] text-[#D4AF37]">${state.lang === 'pt' ? 'CARREGANDO DETALHES...' : 'LOADING DETAILS...'}</div>`;
+
+      try {
+        const langParam = state.lang === 'pt' ? 'pt-BR' : 'en-US';
+        const res = await fetch(`/api/search?detailsId=${encodeURIComponent(tmdbId)}&mediaType=${encodeURIComponent(mediaType)}&lang=${langParam}`);
+        if (!res.ok) throw new Error('Failed to load details');
+        const { details } = await res.json();
+        const isAdded = mediaType === 'movie'
+          ? state.movies.some(m => m.id === localId)
+          : state.series.some(s => s.id === localId);
+
+        const castHtml = (details.cast || []).length > 0 ? `
+          <div class="mt-6">
+            <h4 class="text-[10px] font-extrabold uppercase tracking-[0.16em] text-[#D4AF37] mb-3">${state.lang === 'pt' ? 'ELENCO PRINCIPAL' : 'TOP CAST'}</h4>
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+              ${details.cast.map(c => `
+                <div class="rounded-2xl bg-[#070D19]/70 border border-[#D4AF37]/15 p-2 flex items-center gap-2.5">
+                  ${c.photoUrl
+                    ? `<img src="${c.photoUrl}" alt="${c.name}" class="w-10 h-10 rounded-full object-cover shrink-0 border border-[#D4AF37]/25" />`
+                    : `<div class="w-10 h-10 rounded-full bg-[#13203A] flex items-center justify-center text-xs shrink-0">👤</div>`
+                  }
+                  <div class="min-w-0">
+                    <p class="text-[10px] font-bold text-white truncate">${c.name}</p>
+                    <p class="text-[8px] text-zinc-400 truncate">${c.character || ''}</p>
+                  </div>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+        ` : '';
+
+        content.innerHTML = `
+          <div class="p-5 sm:p-6">
+            <div class="flex items-center justify-between mb-4">
+              <span class="px-2.5 py-1 rounded-full bg-[#D4AF37]/15 text-[#F3D572] text-[9px] font-extrabold uppercase tracking-[0.12em]">
+                ${mediaType === 'movie' ? t('nav_movies') : t('nav_series')} • ${details.year}
+              </span>
+              <button onclick="closeModal()" class="w-9 h-9 rounded-xl bg-[#070D19] border border-[#D4AF37]/25 text-zinc-300 text-sm">✕</button>
+            </div>
+            <div class="flex flex-col sm:flex-row gap-5">
+              ${details.posterUrl
+                ? `<img src="${details.posterUrl}" alt="${details.title}" class="w-36 h-52 rounded-2xl object-cover border border-[#D4AF37]/30 shadow-xl shrink-0 mx-auto sm:mx-0" />`
+                : `<div class="w-36 h-52 rounded-2xl bg-[#070D19] border border-[#D4AF37]/20 flex items-center justify-center text-3xl shrink-0 mx-auto sm:mx-0">🎬</div>`
+              }
+              <div class="flex-1 min-w-0">
+                <h2 class="text-xl sm:text-2xl font-black uppercase tracking-[0.06em] text-white">${details.title}</h2>
+                <div class="flex flex-wrap items-center gap-2 mt-2 text-[10px] text-zinc-300">
+                  <span class="font-black text-[#F3D572]">★ ${details.rating || '—'}</span>
+                  ${(details.genres || []).map(g => `<span class="px-2 py-0.5 rounded bg-[#070D19] border border-[#D4AF37]/20 text-[8px] font-bold uppercase">${g}</span>`).join('')}
+                  ${details.seasonsCount ? `<span>• ${details.seasonsCount} ${state.lang === 'pt' ? 'Temporadas' : 'Seasons'} (${details.episodesCount} eps)</span>` : ''}
+                  ${details.runtime ? `<span>• ${details.runtime} min</span>` : ''}
+                </div>
+                ${(details.creators || []).length > 0 ? `
+                  <p class="text-[10px] text-zinc-400 mt-3">
+                    <span class="font-bold text-[#D4AF37] uppercase">${mediaType === 'movie' ? (state.lang === 'pt' ? 'DIREÇÃO:' : 'DIRECTOR:') : (state.lang === 'pt' ? 'CRIAÇÃO:' : 'CREATED BY:')}</span>
+                    ${details.creators.join(', ')}
+                  </p>
+                ` : ''}
+                <p class="text-xs text-zinc-200 mt-3 leading-relaxed">${details.overview || (state.lang === 'pt' ? 'Sem sinopse disponível.' : 'No synopsis available.')}</p>
+                <div class="mt-5">
+                  ${isAdded
+                    ? `<span class="inline-block px-5 py-2.5 rounded-2xl bg-[#D4AF37]/20 border border-[#F3D572] text-[#F3D572] text-[10px] font-extrabold uppercase tracking-[0.12em]">✓ ${state.lang === 'pt' ? 'JÁ ESTÁ NA SUA LISTA' : 'ALREADY IN YOUR LIST'}</span>`
+                    : `<button onclick="closeModal(); addTmdbItem('${localId}')" class="px-6 py-3 rounded-2xl gold-bg text-[#070D19] text-[10px] font-extrabold uppercase tracking-[0.14em] active:scale-95 transition">+ ${state.lang === 'pt' ? 'ADICIONAR À LISTA' : 'ADD TO LIST'}</button>`
+                  }
+                </div>
+              </div>
+            </div>
+            ${castHtml}
+          </div>
+        `;
+      } catch (e) {
+        content.innerHTML = `
+          <div class="p-8 text-center">
+            <p class="text-xs text-zinc-300 mb-4">${state.lang === 'pt' ? 'Não foi possível carregar os detalhes agora.' : 'Could not load details right now.'}</p>
+            <button onclick="closeModal()" class="px-4 py-2 rounded-xl bg-[#070D19] border border-[#D4AF37]/30 text-[10px] font-bold uppercase text-zinc-300">${t('close')}</button>
+          </div>
+        `;
+      }
+    }
+
+    async function addTmdbItem(localId) {
+      const item = lastTmdbResults.find(r => r.id === localId);
+      if (!item) return;
+      if (item.type === 'movie') {
+        if (!state.movies.some(m => m.id === item.id)) {
+          state.movies.unshift({
+            id: item.id,
+            title: { pt: item.title, en: item.title },
+            year: item.year,
+            genre: { pt: 'TMDB', en: 'TMDB' },
+            rating: item.rating || 0,
+            posterUrl: item.posterUrl || '',
+            userRating: 0,
+            note: '',
+            watched: false,
+            gradient: 'from-[#13203A] via-[#0D1628] to-[#070D19]'
+          });
+        }
+        showToast(t('toast_ai_added_movie'));
+      } else {
+        if (!state.series.some(s => s.id === item.id)) {
+          let seasons = [{
+            number: 1,
+            episodes: [
+              { num: 1, title: { pt: 'Episódio 1', en: 'Episode 1' }, watched: false },
+              { num: 2, title: { pt: 'Episódio 2', en: 'Episode 2' }, watched: false }
+            ]
+          }];
+          try {
+            showToast(state.lang === 'pt' ? 'CARREGANDO TEMPORADAS...' : 'LOADING SEASONS...');
+            const langParam = state.lang === 'pt' ? 'pt-BR' : 'en-US';
+            const res = await fetch(`/api/search?tvId=${encodeURIComponent(item.tmdbId)}&lang=${langParam}`);
+            if (res.ok) {
+              const data = await res.json();
+              if (Array.isArray(data.seasons) && data.seasons.length > 0) seasons = data.seasons;
+            }
+          } catch (e) {
+            console.warn('Could not load seasons:', e);
+          }
+          state.series.unshift({
+            id: item.id,
+            title: { pt: item.title, en: item.title },
+            year: item.year,
+            genre: { pt: 'TMDB', en: 'TMDB' },
+            rating: item.rating || 0,
+            posterUrl: item.posterUrl || '',
+            userRating: 0,
+            note: '',
+            status: 'watching',
+            gradient: 'from-[#13203A] via-[#0D1628] to-[#070D19]',
+            seasons
+          });
+        }
+        showToast(t('toast_ai_added_series'));
+      }
+      closeSearchModal();
+      render();
+    }
+
+    function addCatalogItem(id) {
+      const item = aiCatalog.find(x => x.id === id);
+      if (!item) return;
+      if (item.type === 'movie') {
+        if (!state.movies.some(m => m.id === item.id)) {
+          state.movies.unshift({
+            id: item.id,
+            title: item.title,
+            year: item.year,
+            genre: item.genre,
+            rating: item.rating,
+            streaming: item.streaming || '',
+            userRating: 0,
+            note: '',
+            watched: false,
+            gradient: 'from-[#13203A] via-[#0D1628] to-[#070D19]'
+          });
+        }
+        showToast(t('toast_ai_added_movie'));
+      } else {
+        if (!state.series.some(s => s.id === item.id)) {
+          state.series.unshift({
+            id: item.id,
+            title: item.title,
+            year: item.year,
+            genre: item.genre,
+            rating: item.rating,
+            streaming: item.streaming || '',
+            userRating: 0,
+            note: '',
+            status: 'watching',
+            gradient: 'from-[#13203A] via-[#0D1628] to-[#070D19]',
+            seasons: [{ number: 1, episodes: [
+              { num: 1, title: { pt: 'Episódio 1', en: 'Episode 1' }, watched: false },
+              { num: 2, title: { pt: 'Episódio 2', en: 'Episode 2' }, watched: false }
+            ]}]
+          });
+        }
+        showToast(t('toast_ai_added_series'));
+      }
+      closeSearchModal();
+      render();
+    }
+
+    function addCustomTitle(name) {
+      const clean = (name || '').trim();
+      if (!clean) return;
+      const id = 'custom-' + Date.now();
+      if (state.activeTab === 'series') {
+        state.series.unshift({
+          id,
+          title: { pt: clean, en: clean },
+          year: 2026,
+          genre: { pt: 'Personalizado', en: 'Custom' },
+          rating: 0,
+          userRating: 0,
+          note: '',
+          status: 'watching',
+          gradient: 'from-[#13203A] via-[#0D1628] to-[#070D19]',
+          seasons: [{ number: 1, episodes: [{ num: 1, title: { pt: 'Episódio 1', en: 'Episode 1' }, watched: false }] }]
+        });
+        showToast(t('toast_ai_added_series'));
+      } else {
+        state.movies.unshift({
+          id,
+          title: { pt: clean, en: clean },
+          year: 2026,
+          genre: { pt: 'Personalizado', en: 'Custom' },
+          rating: 0,
+          userRating: 0,
+          note: '',
+          watched: false,
+          gradient: 'from-[#13203A] via-[#0D1628] to-[#070D19]'
+        });
+        showToast(t('toast_ai_added_movie'));
+      }
+      closeSearchModal();
+      render();
+    }
+
+    function selectMood(mood) {
+      state.selectedMood = mood;
+      render();
+    }
+
+    function selectTimeFilter(tf) {
+      state.selectedTime = tf;
+      render();
+    }
+
+    function generateAiPick() {
+      if (state.aiQuota <= 0) return;
+      const pool = aiCatalog.filter(i =>
+        (state.selectedMood ? i.mood === state.selectedMood : true) &&
+        (state.selectedTime === 'any' || i.time === state.selectedTime)
+      );
+      state.lastAiPick = pool[0] || aiCatalog.find(i => i.mood === state.selectedMood) || aiCatalog[0];
+      state.aiQuota -= 1;
+      render();
+    }
+
+    function watchRewardAd() {
+      state.aiQuota = Math.min(state.aiMaxQuota, state.aiQuota + 1);
+      render();
+      showToast(t('toast_reward'));
+    }
+
+    function exportDataJson() {
+      const payload = JSON.stringify({ exportedAt: new Date().toISOString(), movies: state.movies, series: state.series }, null, 2);
+      const blob = new Blob([payload], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'cinetrack-ai-backup.json';
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast(t('toast_export'));
+    }
+
+    function renderLandingPage() {
+      return `
+        <div class="animate-fade-up max-w-3xl mx-auto py-8 sm:py-14 text-center">
+          <span class="inline-block px-3.5 py-1 rounded-full bg-[#D4AF37]/15 border border-[#D4AF37]/35 text-[#F3D572] text-[9px] font-extrabold uppercase tracking-[0.18em] mb-5">
+            ${state.lang === 'pt' ? 'SEU CATÁLOGO DE ENTRETENIMENTO NA NUVEM' : 'YOUR ENTERTAINMENT CATALOG IN THE CLOUD'}
+          </span>
+          <h2 class="text-2xl sm:text-4xl font-black uppercase tracking-[0.06em] text-white leading-tight">
+            ${state.lang === 'pt' ? 'ORGANIZE SEUS FILMES E SÉRIES' : 'ORGANIZE YOUR MOVIES & SERIES'}
+            <span class="block gold-text mt-1">${state.lang === 'pt' ? 'EM UM SÓ LUGAR' : 'IN ONE PLACE'}</span>
+          </h2>
+          <p class="text-xs sm:text-sm text-zinc-400 max-w-xl mx-auto mt-4 leading-relaxed">
+            ${state.lang === 'pt'
+              ? 'Busque no catálogo real do TMDB, marque episódios por temporada, receba recomendações inteligentes e sincronize tudo entre celular e computador.'
+              : 'Search the real TMDB catalog, track episodes by season, get smart AI recommendations, and sync across mobile and desktop.'}
+          </p>
+          <div class="mt-7 flex flex-col sm:flex-row items-center justify-center gap-3">
+            <button onclick="openAuthModal()" class="w-full sm:w-auto px-8 py-3.5 rounded-2xl gold-bg text-[#070D19] text-[11px] font-black uppercase tracking-[0.14em] shadow-xl active:scale-95 transition">
+              ${state.lang === 'pt' ? 'ENTRAR / CRIAR CONTA GRÁTIS' : 'SIGN IN / CREATE FREE ACCOUNT'}
+            </button>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3.5 mt-12 text-left">
+            <div class="luxury-card rounded-3xl p-5">
+              <div class="text-xl mb-2">🎬</div>
+              <h3 class="text-[11px] font-extrabold uppercase tracking-[0.12em] text-white">${state.lang === 'pt' ? 'CATÁLOGO COMPLETO' : 'FULL CATALOG'}</h3>
+              <p class="text-[10px] text-zinc-400 mt-1.5 leading-relaxed">${state.lang === 'pt' ? 'Pôsteres, sinopses, elenco, criadores e todas as temporadas reais.' : 'Posters, synopses, cast, creators, and all real seasons.'}</p>
+            </div>
+            <div class="luxury-card rounded-3xl p-5">
+              <div class="text-xl mb-2">📺</div>
+              <h3 class="text-[11px] font-extrabold uppercase tracking-[0.12em] text-white">${state.lang === 'pt' ? 'CONTROLE POR EPISÓDIO' : 'EPISODE TRACKING'}</h3>
+              <p class="text-[10px] text-zinc-400 mt-1.5 leading-relaxed">${state.lang === 'pt' ? 'Navegue entre temporadas e marque episódios ou temporadas inteiras.' : 'Browse seasons and mark episodes or full seasons watched.'}</p>
+            </div>
+            <div class="luxury-card rounded-3xl p-5">
+              <div class="text-xl mb-2">☁️</div>
+              <h3 class="text-[11px] font-extrabold uppercase tracking-[0.12em] text-white">${state.lang === 'pt' ? 'SALVO NA NUVEM' : 'CLOUD SYNC'}</h3>
+              <p class="text-[10px] text-zinc-400 mt-1.5 leading-relaxed">${state.lang === 'pt' ? 'Acesse com Google ou E-mail e leve sua lista para qualquer aparelho.' : 'Sign in with Google or Email and keep your list anywhere.'}</p>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
     function renderHomeTab() {
       const s = getStats();
       const recentMovies = state.movies.slice(0, 4);
       const recentSeries = state.series.slice(0, 4);
-      const isEmpty = recentMovies.length === 0 && recentSeries.length === 0;
-
-      if (isEmpty) {
+      if (recentMovies.length === 0 && recentSeries.length === 0) {
         return `
-          <div class="animate-fade-up max-w-xl mx-auto py-8 text-center">
-            <h2 class="text-[11px] font-extrabold uppercase tracking-[0.2em] text-[#D4AF37] mb-5">${t('home_title')}</h2>
-            <div class="luxury-card rounded-3xl p-6 sm:p-8 border-[#D4AF37]/30">
-              <div class="w-16 h-16 mx-auto mb-4 rounded-2xl gold-bg text-[#070D19] flex items-center justify-center text-2xl font-black shadow-lg">🎬</div>
-              <h3 class="text-sm font-black uppercase tracking-[0.12em] text-white">${t('home_empty_title')}</h3>
-              <p class="text-[11px] text-zinc-400 mt-2 leading-relaxed">${t('home_empty_desc')}</p>
-              <button onclick="openSearchModal()" class="mt-5 px-6 py-3 rounded-2xl gold-bg text-[#070D19] text-[10px] font-extrabold uppercase tracking-[0.14em] active:scale-[0.98] transition">
-                + ${t('home_cta')}
-              </button>
-            </div>
+          <div class="animate-fade-up py-12 text-center">
+            <div class="w-16 h-16 mx-auto rounded-3xl bg-[#0D1628] border border-[#D4AF37]/30 flex items-center justify-center text-3xl mb-4">🍿</div>
+            <h2 class="text-lg font-black uppercase tracking-[0.08em] text-white">${state.lang === 'pt' ? 'SUA LISTA ESTÁ VAZIA' : 'YOUR LIST IS EMPTY'}</h2>
+            <p class="text-xs text-zinc-400 max-w-md mx-auto mt-2">${state.lang === 'pt' ? 'Comece buscando seus filmes e séries favoritos no catálogo do TMDB.' : 'Start searching your favorite movies and series from TMDB.'}</p>
+            <button onclick="openSearchModal()" class="mt-6 px-6 py-3 rounded-2xl gold-bg text-[#070D19] text-[10px] font-extrabold uppercase tracking-[0.14em] active:scale-95 transition">
+              + ${state.lang === 'pt' ? 'BUSCAR FILMES E SÉRIES' : 'SEARCH MOVIES & SERIES'}
+            </button>
           </div>
         `;
       }
-
       return `
         <div class="animate-fade-up space-y-5">
-          <h2 class="text-[11px] font-extrabold uppercase tracking-[0.2em] text-[#D4AF37]">${t('home_title')}</h2>
-
-          <div class="grid grid-cols-3 gap-2.5 max-w-xl">
-            <div class="luxury-card rounded-2xl p-3 text-center">
+          <div class="grid grid-cols-3 gap-2.5">
+            <div class="luxury-card rounded-2xl p-3.5 text-center">
               <p class="text-xl font-black gold-text">${s.moviesWatched}</p>
               <p class="text-[8px] font-bold uppercase tracking-[0.12em] text-zinc-400 mt-0.5">${t('stat_movies')}</p>
             </div>
-            <div class="luxury-card rounded-2xl p-3 text-center">
+            <div class="luxury-card rounded-2xl p-3.5 text-center">
               <p class="text-xl font-black gold-text">${s.seriesWatched}</p>
-              <p class="text-[8px] font-bold uppercase tracking-[0.1em] text-zinc-400 mt-0.5">${t('stat_series')}</p>
+              <p class="text-[8px] font-bold uppercase tracking-[0.12em] text-zinc-400 mt-0.5">${t('stat_series')}</p>
             </div>
-            <div class="luxury-card rounded-2xl p-3 text-center">
+            <div class="luxury-card rounded-2xl p-3.5 text-center">
               <p class="text-xl font-black gold-text">${s.totalHours}H</p>
               <p class="text-[8px] font-bold uppercase tracking-[0.12em] text-zinc-400 mt-0.5">${t('stat_hours')}</p>
             </div>
           </div>
 
-          <div>
-            <div class="flex items-center justify-between mb-2.5">
-              <h3 class="text-[10px] font-extrabold uppercase tracking-[0.16em] text-white">${t('home_recent_movies')}</h3>
-              <button onclick="setTab('movies')" class="text-[9px] font-extrabold uppercase tracking-[0.12em] text-[#F3D572]">${t('home_see_all')} →</button>
-            </div>
-            ${recentMovies.length === 0
-              ? `<p class="text-[10px] text-zinc-500 py-3">${t('empty_list')}</p>`
-              : `<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
-                  ${recentMovies.map(m => `
-                    <div class="luxury-card rounded-2xl p-3 flex items-center gap-3">
-                      ${m.posterUrl
-                        ? `<img src="${m.posterUrl}" alt="${m.title[state.lang]}" class="w-12 h-16 rounded-xl object-cover border border-[#D4AF37]/25 shrink-0" />`
-                        : `<div class="w-12 h-16 rounded-xl bg-gradient-to-br ${m.gradient} border border-[#D4AF37]/25 flex items-center justify-center text-[10px] font-black text-[#F3D572] shrink-0">★ ${m.rating || '—'}</div>`
-                      }
-                      <div class="min-w-0 flex-1">
-                        <h4 class="text-[11px] font-extrabold uppercase text-white truncate">${m.title[state.lang]}</h4>
-                        <p class="text-[9px] text-zinc-400 mt-0.5">${m.year}</p>
-                        <span class="inline-block mt-1 px-1.5 py-0.5 rounded text-[7px] font-extrabold uppercase ${m.watched ? 'bg-[#D4AF37]/20 text-[#F3D572]' : 'bg-[#070D19] text-zinc-400'}">
-                          ${m.watched ? t('watched_label') : t('filter_watchlist')}
-                        </span>
-                      </div>
+          ${recentMovies.length > 0 ? `
+            <div>
+              <div class="flex items-center justify-between mb-2.5">
+                <h3 class="text-[11px] font-extrabold uppercase tracking-[0.16em] text-[#D4AF37]">${state.lang === 'pt' ? 'ÚLTIMOS FILMES' : 'RECENT MOVIES'}</h3>
+                <button onclick="setTab('movies')" class="text-[9px] font-bold uppercase text-zinc-400 hover:text-[#F3D572]">${t('filter_all')} →</button>
+              </div>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                ${recentMovies.map(m => `
+                  <div class="luxury-card rounded-2xl p-3 flex items-center gap-3">
+                    ${m.posterUrl ? `<img src="${m.posterUrl}" class="w-11 h-16 rounded-xl object-cover border border-[#D4AF37]/25 shrink-0" />` : `<div class="w-11 h-16 rounded-xl bg-[#070D19] border border-[#D4AF37]/20 flex items-center justify-center text-sm shrink-0">🎬</div>`}
+                    <div class="flex-1 min-w-0">
+                      <h4 class="text-xs font-extrabold uppercase text-white truncate">${m.title[state.lang] || m.title.pt}</h4>
+                      <p class="text-[9px] text-zinc-400">${m.year} • ${m.watched ? t('watched_label') : t('filter_watchlist')}</p>
                     </div>
-                  `).join('')}
-                </div>`
-            }
-          </div>
-
-          <div>
-            <div class="flex items-center justify-between mb-2.5">
-              <h3 class="text-[10px] font-extrabold uppercase tracking-[0.16em] text-white">${t('home_recent_series')}</h3>
-              <button onclick="setTab('series')" class="text-[9px] font-extrabold uppercase tracking-[0.12em] text-[#F3D572]">${t('home_see_all')} →</button>
+                  </div>
+                `).join('')}
+              </div>
             </div>
-            ${recentSeries.length === 0
-              ? `<p class="text-[10px] text-zinc-500 py-3">${t('empty_list')}</p>`
-              : `<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
-                  ${recentSeries.map(se => {
-                    const p = getSeriesProgress(se);
-                    return `
-                      <button onclick="openSeriesModal('${se.id}')" class="luxury-card rounded-2xl p-3 flex items-center gap-3 text-left hover:border-[#D4AF37]/40 transition">
-                        ${se.posterUrl
-                          ? `<img src="${se.posterUrl}" alt="${se.title[state.lang]}" class="w-12 h-16 rounded-xl object-cover border border-[#D4AF37]/25 shrink-0" />`
-                          : `<div class="w-12 h-16 rounded-xl bg-gradient-to-br ${se.gradient} border border-[#D4AF37]/25 flex items-center justify-center text-[10px] font-black text-[#F3D572] shrink-0">★ ${se.rating || '—'}</div>`
-                        }
-                        <div class="min-w-0 flex-1">
-                          <h4 class="text-[11px] font-extrabold uppercase text-white truncate">${se.title[state.lang]}</h4>
-                          <p class="text-[9px] text-[#F3D572] font-bold mt-0.5">${p.watched}/${p.total} ${t('episodes_label')} • ${p.pct}%</p>
-                          <div class="w-full h-1 bg-[#070D19] rounded-full overflow-hidden mt-1.5">
-                            <div class="h-full gold-bg" style="width:${p.pct}%"></div>
-                          </div>
-                        </div>
-                      </button>
-                    `;
-                  }).join('')}
-                </div>`
-            }
-          </div>
+          ` : ''}
+
+          ${recentSeries.length > 0 ? `
+            <div>
+              <div class="flex items-center justify-between mb-2.5">
+                <h3 class="text-[11px] font-extrabold uppercase tracking-[0.16em] text-[#D4AF37]">${state.lang === 'pt' ? 'ÚLTIMAS SÉRIES' : 'RECENT SERIES'}</h3>
+                <button onclick="setTab('series')" class="text-[9px] font-bold uppercase text-zinc-400 hover:text-[#F3D572]">${t('filter_all')} →</button>
+              </div>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                ${recentSeries.map(se => {
+                  const p = getSeriesProgress(se);
+                  return `
+                    <button onclick="openSeriesModal('${se.id}')" class="text-left luxury-card rounded-2xl p-3 flex items-center gap-3 hover:border-[#D4AF37]/40 transition">
+                      ${se.posterUrl ? `<img src="${se.posterUrl}" class="w-11 h-16 rounded-xl object-cover border border-[#D4AF37]/25 shrink-0" />` : `<div class="w-11 h-16 rounded-xl bg-[#070D19] border border-[#D4AF37]/20 flex items-center justify-center text-sm shrink-0">📺</div>`}
+                      <div class="flex-1 min-w-0">
+                        <h4 class="text-xs font-extrabold uppercase text-white truncate">${se.title[state.lang] || se.title.pt}</h4>
+                        <p class="text-[9px] text-zinc-400">${p.watched}/${p.total} ${t('episodes_label')} (${p.pct}%)</p>
+                      </div>
+                    </button>
+                  `;
+                }).join('')}
+              </div>
+            </div>
+          ` : ''}
         </div>
       `;
     }
@@ -1678,83 +1298,43 @@
       const filters = [
         { id: 'all', label: t('filter_all') },
         { id: 'watchlist', label: t('filter_watchlist') },
-        { id: 'watched', label: t('filter_watched') },
-        { id: 'upcoming', label: t('filter_upcoming') }
+        { id: 'watched', label: t('filter_watched') }
       ];
-
-      let bodyHtml = '';
-      if (state.movieFilter === 'upcoming') {
-        bodyHtml = state.upcomingMovies.map(m => `
-          <div class="luxury-card rounded-3xl p-3.5 flex items-center justify-between gap-3">
-            <div class="min-w-0">
-              <span class="inline-block px-2 py-0.5 rounded-full gold-bg text-[#070D19] text-[8px] font-black uppercase tracking-[0.1em]">${m.daysLeft} ${t('days_left')}</span>
-              <h3 class="text-sm font-extrabold uppercase tracking-[0.06em] text-white truncate mt-1.5">${m.title[state.lang]}</h3>
-              <p class="text-[9px] text-zinc-400 mt-0.5">${m.releaseDate} • ${m.genre[state.lang]}</p>
-            </div>
-            <button onclick="toggleUpcomingMovieReminder('${m.id}')" class="px-2.5 py-2 rounded-xl text-[8px] font-extrabold uppercase tracking-[0.08em] shrink-0 border transition ${m.remind ? 'bg-[#D4AF37]/20 border-[#F3D572] text-[#F3D572]' : 'bg-[#070D19] border-[#D4AF37]/25 text-zinc-300'}">
-              ${m.remind ? t('remind_on') : t('remind_off')}
-            </button>
-          </div>
-        `).join('');
-      } else {
-        const list = state.movies.filter(m => {
-          if (state.movieFilter === 'watchlist') return !m.watched;
-          if (state.movieFilter === 'watched') return m.watched;
-          return true;
-        });
-        bodyHtml = list.length === 0
-          ? `<p class="text-center text-[10px] font-bold uppercase tracking-[0.12em] text-zinc-500 py-10 col-span-full">${t('empty_list')}</p>`
-          : list.map(m => `
-            <div class="luxury-card rounded-3xl p-3 flex items-center gap-3.5">
-              ${m.posterUrl
-                ? `<img src="${m.posterUrl}" alt="${m.title[state.lang]}" class="w-16 h-24 rounded-2xl object-cover border border-[#D4AF37]/25 shrink-0" />`
-                : `<div class="w-16 h-24 rounded-2xl bg-gradient-to-br ${m.gradient} border border-[#D4AF37]/25 flex flex-col items-center justify-center shrink-0 p-1 text-center">
-                    <span class="text-[9px] font-black text-[#F3D572]">★ ${m.rating || '—'}</span>
-                    <span class="text-[7px] font-bold text-zinc-400 mt-1">${m.year}</span>
-                  </div>`
-              }
-              <div class="flex-1 min-w-0">
-                <div class="flex items-start justify-between gap-2">
-                  <h3 class="text-sm font-extrabold uppercase tracking-[0.06em] text-white truncate">${m.title[state.lang]}</h3>
-                  <button onclick="promptDelete('movie', '${m.id}', event)" class="text-xs text-zinc-500 hover:text-red-400 shrink-0">🗑</button>
-                </div>
-                <div class="flex items-center gap-1.5 mt-0.5">
-                  <p class="text-[10px] text-zinc-400 truncate">${m.genre[state.lang]}</p>
-                  ${m.streaming ? `<span class="px-1.5 py-0.5 rounded bg-[#070D19] border border-[#D4AF37]/30 text-[7px] font-extrabold uppercase tracking-[0.08em] text-[#F3D572] shrink-0">${m.streaming}</span>` : ''}
-                </div>
-                <div class="flex items-center justify-between gap-2 mt-2.5">
-                  <button onclick="toggleMovieWatched('${m.id}')" class="px-3 py-1.5 rounded-xl text-[9px] font-extrabold uppercase tracking-[0.12em] transition active:scale-95 ${m.watched ? 'bg-[#D4AF37]/15 border border-[#D4AF37]/50 text-[#F3D572]' : 'gold-bg text-[#070D19]'}">
-                    ${m.watched ? `✓ ${t('watched_label')}` : t('mark_watched')}
-                  </button>
-                  ${m.watched ? `
-                    <div class="flex items-center gap-0.5">
-                      ${[1,2,3,4,5].map(n => `<button onclick="setMovieRating('${m.id}', ${n})" class="text-xs ${(m.userRating || 0) >= n ? 'text-[#F3D572]' : 'text-zinc-600'}">★</button>`).join('')}
-                    </div>
-                  ` : ''}
-                </div>
+      const list = state.movies.filter(m => {
+        if (state.movieFilter === 'watchlist') return !m.watched;
+        if (state.movieFilter === 'watched') return m.watched;
+        return true;
+      });
+      const bodyHtml = list.length === 0
+        ? `<p class="text-center text-[10px] font-bold uppercase tracking-[0.12em] text-zinc-500 py-10">${t('empty_list')}</p>`
+        : list.map(m => `
+          <div class="luxury-card rounded-3xl p-3 flex items-center gap-3.5">
+            ${m.posterUrl
+              ? `<img src="${m.posterUrl}" alt="${m.title.pt}" class="w-16 h-24 rounded-2xl object-cover border border-[#D4AF37]/25 shrink-0" />`
+              : `<div class="w-16 h-24 rounded-2xl bg-gradient-to-br ${m.gradient} border border-[#D4AF37]/25 flex flex-col items-center justify-center shrink-0 p-1 text-center"><span class="text-[9px] font-black text-[#F3D572]">★ ${m.rating || '—'}</span><span class="text-[7px] font-bold text-zinc-400 mt-1">${m.year}</span></div>`
+            }
+            <div class="flex-1 min-w-0">
+              <div class="flex items-start justify-between gap-2">
+                <h3 class="text-sm font-extrabold uppercase tracking-[0.06em] text-white truncate">${m.title[state.lang] || m.title.pt}</h3>
+                <button onclick="promptDelete('movie', '${m.id}', event)" class="text-xs text-zinc-500 hover:text-red-400 shrink-0">🗑</button>
+              </div>
+              <p class="text-[10px] text-zinc-400 mt-0.5 truncate">${m.year} • ★ ${m.rating || '—'}</p>
+              <div class="flex items-center justify-between gap-2 mt-2.5">
+                <button onclick="toggleMovieWatched('${m.id}')" class="px-3 py-1.5 rounded-xl text-[9px] font-extrabold uppercase tracking-[0.12em] transition active:scale-95 ${m.watched ? 'bg-[#D4AF37]/15 border border-[#D4AF37]/50 text-[#F3D572]' : 'gold-bg text-[#070D19]'}">
+                  ${m.watched ? `✓ ${t('watched_label')}` : t('mark_watched')}
+                </button>
+                ${m.watched ? `<div class="flex items-center gap-0.5">${[1,2,3,4,5].map(n => `<button onclick="setMovieRating('${m.id}', ${n})" class="text-xs ${(m.userRating || 0) >= n ? 'text-[#F3D572]' : 'text-zinc-600'}">★</button>`).join('')}</div>` : ''}
               </div>
             </div>
-          `).join('');
-      }
-
+          </div>
+        `).join('');
       return `
         <div class="animate-fade-up">
           <h2 class="text-[11px] font-extrabold uppercase tracking-[0.2em] text-[#D4AF37] mb-3">${t('movies_title')}</h2>
-          <div class="luxury-card rounded-2xl px-3.5 py-2.5 mb-3 flex items-center justify-between border-[#D4AF37]/25 max-w-md">
-            <div>
-              <span class="text-[8px] font-extrabold uppercase tracking-[0.14em] text-[#D4AF37]">${t('weekly_title')}</span>
-              <p class="text-[10px] font-bold uppercase tracking-[0.06em] text-white mt-0.5">${t('weekly_movie')}</p>
-            </div>
-            <span class="text-sm">📅</span>
+          <div class="flex items-center gap-1.5 mb-3.5">
+            ${filters.map(f => `<button onclick="setMovieFilter('${f.id}')" class="flex-1 px-2 py-2 rounded-xl text-[9px] font-extrabold uppercase tracking-[0.06em] border transition ${state.movieFilter === f.id ? 'gold-bg text-[#070D19] border-[#F3D572]' : 'bg-[#0D1628] text-zinc-300 border-[#D4AF37]/20'}">${f.label}</button>`).join('')}
           </div>
-          <div class="flex items-center gap-1.5 mb-3.5 max-w-md">
-            ${filters.map(f => `
-              <button onclick="setMovieFilter('${f.id}')" class="flex-1 px-2 py-2 rounded-xl text-[9px] font-extrabold uppercase tracking-[0.06em] border transition truncate ${state.movieFilter === f.id ? 'gold-bg text-[#070D19] border-[#F3D572]' : 'bg-[#0D1628] text-zinc-300 border-[#D4AF37]/20'}">
-                ${f.label}
-              </button>
-            `).join('')}
-          </div>
-          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">${bodyHtml}</div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">${bodyHtml}</div>
         </div>
       `;
     }
@@ -1763,89 +1343,48 @@
       const filters = [
         { id: 'watching', label: t('filter_watching') },
         { id: 'completed', label: t('filter_completed') },
-        { id: 'all', label: t('filter_all') },
-        { id: 'upcoming', label: t('filter_upcoming') }
+        { id: 'all', label: t('filter_all') }
       ];
-
-      let bodyHtml = '';
-      if (state.seriesFilter === 'upcoming') {
-        bodyHtml = state.upcomingSeries.map(s => `
-          <div class="luxury-card rounded-3xl p-3.5 flex items-center justify-between gap-3">
-            <div class="min-w-0">
-              <span class="inline-block px-2 py-0.5 rounded-full gold-bg text-[#070D19] text-[8px] font-black uppercase tracking-[0.1em]">${s.daysLeft} ${t('days_left')}</span>
-              <h3 class="text-sm font-extrabold uppercase tracking-[0.06em] text-white truncate mt-1.5">${s.title[state.lang]}</h3>
-              <p class="text-[9px] text-zinc-400 mt-0.5">${s.releaseDate} • ${s.genre[state.lang]}</p>
-            </div>
-            <button onclick="toggleUpcomingSeriesReminder('${s.id}')" class="px-2.5 py-2 rounded-xl text-[8px] font-extrabold uppercase tracking-[0.08em] shrink-0 border transition ${s.remind ? 'bg-[#D4AF37]/20 border-[#F3D572] text-[#F3D572]' : 'bg-[#070D19] border-[#D4AF37]/25 text-zinc-300'}">
-              ${s.remind ? t('remind_on') : t('remind_off')}
-            </button>
-          </div>
-        `).join('');
-      } else {
-        const list = state.series.filter(s => state.seriesFilter === 'all' ? true : s.status === state.seriesFilter);
-        bodyHtml = list.length === 0
-          ? `<p class="text-center text-[10px] font-bold uppercase tracking-[0.12em] text-zinc-500 py-10 col-span-full">${t('empty_list')}</p>`
-          : list.map(s => {
-              const p = getSeriesProgress(s);
-              const nextEp = s.seasons.flatMap(se => se.episodes).find(e => !e.watched);
-              return `
-                <button onclick="openSeriesModal('${s.id}')" class="w-full text-left luxury-card rounded-3xl p-3 flex items-center gap-3.5 hover:border-[#D4AF37]/40 active:scale-[0.98] transition">
-                  ${s.posterUrl
-                    ? `<img src="${s.posterUrl}" alt="${s.title[state.lang]}" class="w-16 h-24 rounded-2xl object-cover border border-[#D4AF37]/25 shrink-0" />`
-                    : `<div class="w-16 h-24 rounded-2xl bg-gradient-to-br ${s.gradient} border border-[#D4AF37]/25 flex flex-col items-center justify-center shrink-0 p-1 text-center">
-                        <span class="text-[9px] font-black text-[#F3D572]">★ ${s.rating || '—'}</span>
-                        <span class="text-[7px] font-bold text-zinc-400 mt-1">${s.year}</span>
-                      </div>`
-                  }
-                  <div class="flex-1 min-w-0">
-                    <div class="flex items-start justify-between gap-2">
-                      <h3 class="text-sm font-extrabold uppercase tracking-[0.06em] text-white truncate">${s.title[state.lang]}</h3>
-                      <span role="button" onclick="promptDelete('series', '${s.id}', event)" class="text-xs text-zinc-500 hover:text-red-400 shrink-0">🗑</span>
-                    </div>
-                    <div class="flex items-center gap-1.5 mt-0.5">
-                      <p class="text-[10px] text-zinc-400 truncate">${s.genre[state.lang]}</p>
-                      ${s.streaming ? `<span class="px-1.5 py-0.5 rounded bg-[#070D19] border border-[#D4AF37]/30 text-[7px] font-extrabold uppercase tracking-[0.08em] text-[#F3D572] shrink-0">${s.streaming}</span>` : ''}
-                    </div>
-                    <div class="mt-2.5 flex items-end gap-2">
-                      <div class="flex-1">
-                        <div class="flex items-center justify-between text-[9px] font-bold uppercase tracking-[0.12em] mb-1">
-                          <span class="text-zinc-300">${p.watched}/${p.total} ${t('episodes_label')}</span>
-                          <span class="gold-text">${p.pct}%</span>
-                        </div>
-                        <div class="w-full h-1.5 bg-[#070D19] border border-[#D4AF37]/20 rounded-full overflow-hidden">
-                          <div class="h-full gold-bg transition-all duration-300" style="width:${p.pct}%"></div>
-                        </div>
-                      </div>
-                      ${nextEp ? `
-                        <span role="button" onclick="quickWatchNextEp('${s.id}', event)" class="px-2.5 py-1 rounded-lg gold-bg text-[#070D19] text-[8px] font-extrabold uppercase tracking-[0.08em] shrink-0 active:scale-95 transition">
-                          ${t('quick_ep_btn')} ${nextEp.num}
-                        </span>
-                      ` : ''}
-                    </div>
+      const list = state.series.filter(s => state.seriesFilter === 'all' ? true : s.status === state.seriesFilter);
+      const bodyHtml = list.length === 0
+        ? `<p class="text-center text-[10px] font-bold uppercase tracking-[0.12em] text-zinc-500 py-10">${t('empty_list')}</p>`
+        : list.map(s => {
+            const p = getSeriesProgress(s);
+            const nextEp = (s.seasons || []).flatMap(se => se.episodes || []).find(e => !e.watched);
+            return `
+              <button onclick="openSeriesModal('${s.id}')" class="w-full text-left luxury-card rounded-3xl p-3 flex items-center gap-3.5 hover:border-[#D4AF37]/40 active:scale-[0.98] transition">
+                ${s.posterUrl
+                  ? `<img src="${s.posterUrl}" alt="${s.title.pt}" class="w-16 h-24 rounded-2xl object-cover border border-[#D4AF37]/25 shrink-0" />`
+                  : `<div class="w-16 h-24 rounded-2xl bg-gradient-to-br ${s.gradient} border border-[#D4AF37]/25 flex flex-col items-center justify-center shrink-0 p-1 text-center"><span class="text-[9px] font-black text-[#F3D572]">★ ${s.rating || '—'}</span><span class="text-[7px] font-bold text-zinc-400 mt-1">${s.year}</span></div>`
+                }
+                <div class="flex-1 min-w-0">
+                  <div class="flex items-start justify-between gap-2">
+                    <h3 class="text-sm font-extrabold uppercase tracking-[0.06em] text-white truncate">${s.title[state.lang] || s.title.pt}</h3>
+                    <span role="button" onclick="promptDelete('series', '${s.id}', event)" class="text-xs text-zinc-500 hover:text-red-400 shrink-0">🗑</span>
                   </div>
-                </button>
-              `;
-            }).join('');
-      }
-
+                  <div class="mt-2.5 flex items-end gap-2">
+                    <div class="flex-1">
+                      <div class="flex items-center justify-between text-[9px] font-bold uppercase tracking-[0.12em] mb-1">
+                        <span class="text-zinc-300">${p.watched}/${p.total} ${t('episodes_label')}</span>
+                        <span class="gold-text">${p.pct}%</span>
+                      </div>
+                      <div class="w-full h-1.5 bg-[#070D19] border border-[#D4AF37]/20 rounded-full overflow-hidden">
+                        <div class="h-full gold-bg transition-all duration-300" style="width:${p.pct}%"></div>
+                      </div>
+                    </div>
+                    ${nextEp ? `<span role="button" onclick="quickWatchNextEp('${s.id}', event)" class="px-2.5 py-1 rounded-lg gold-bg text-[#070D19] text-[8px] font-extrabold uppercase tracking-[0.08em] shrink-0">${t('quick_ep_btn')} ${nextEp.num}</span>` : ''}
+                  </div>
+                </div>
+              </button>
+            `;
+          }).join('');
       return `
         <div class="animate-fade-up">
           <h2 class="text-[11px] font-extrabold uppercase tracking-[0.2em] text-[#D4AF37] mb-3">${t('series_title')}</h2>
-          <div class="luxury-card rounded-2xl px-3.5 py-2.5 mb-3 flex items-center justify-between border-[#D4AF37]/25 max-w-md">
-            <div>
-              <span class="text-[8px] font-extrabold uppercase tracking-[0.14em] text-[#D4AF37]">${t('weekly_title')}</span>
-              <p class="text-[10px] font-bold uppercase tracking-[0.06em] text-white mt-0.5">${t('weekly_series')}</p>
-            </div>
-            <span class="text-sm">📅</span>
+          <div class="flex items-center gap-1.5 mb-3.5">
+            ${filters.map(f => `<button onclick="setSeriesFilter('${f.id}')" class="flex-1 px-2 py-2 rounded-xl text-[9px] font-extrabold uppercase tracking-[0.06em] border transition ${state.seriesFilter === f.id ? 'gold-bg text-[#070D19] border-[#F3D572]' : 'bg-[#0D1628] text-zinc-300 border-[#D4AF37]/20'}">${f.label}</button>`).join('')}
           </div>
-          <div class="flex items-center gap-1.5 mb-3.5 max-w-md">
-            ${filters.map(f => `
-              <button onclick="setSeriesFilter('${f.id}')" class="flex-1 px-2 py-2 rounded-xl text-[9px] font-extrabold uppercase tracking-[0.06em] border transition truncate ${state.seriesFilter === f.id ? 'gold-bg text-[#070D19] border-[#F3D572]' : 'bg-[#0D1628] text-zinc-300 border-[#D4AF37]/20'}">
-                ${f.label}
-              </button>
-            `).join('')}
-          </div>
-          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">${bodyHtml}</div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">${bodyHtml}</div>
         </div>
       `;
     }
@@ -1859,7 +1398,7 @@
       ];
       const pick = state.lastAiPick;
       return `
-        <div class="animate-fade-up space-y-3.5 max-w-xl mx-auto">
+        <div class="animate-fade-up max-w-xl mx-auto space-y-3.5">
           <h2 class="text-[11px] font-extrabold uppercase tracking-[0.2em] text-[#D4AF37]">${t('ai_title')}</h2>
           <div class="luxury-card rounded-3xl p-4">
             <div class="flex items-center justify-between text-[9px] font-extrabold uppercase tracking-[0.12em]">
@@ -1867,49 +1406,26 @@
               <span class="gold-text">${state.aiQuota}/${state.aiMaxQuota}</span>
             </div>
             <div class="grid grid-cols-2 gap-2 mt-3.5">
-              ${moods.map(m => `
-                <button onclick="selectMood('${m.id}')" class="p-3 rounded-2xl text-left text-[10px] font-bold uppercase tracking-[0.1em] border transition active:scale-95 flex items-center gap-2 ${state.selectedMood === m.id ? 'bg-[#D4AF37]/18 border-[#F3D572] text-[#F3D572]' : 'bg-[#070D19]/70 border-[#D4AF37]/15 text-zinc-300'}">
-                  <span class="text-[#D4AF37]">${m.icon}</span>
-                  <span class="truncate">${m.label}</span>
-                </button>
-              `).join('')}
+              ${moods.map(m => `<button onclick="selectMood('${m.id}')" class="p-3 rounded-2xl text-left text-[10px] font-bold uppercase tracking-[0.1em] border transition flex items-center gap-2 ${state.selectedMood === m.id ? 'bg-[#D4AF37]/18 border-[#F3D572] text-[#F3D572]' : 'bg-[#070D19]/70 border-[#D4AF37]/15 text-zinc-300'}"><span class="text-[#D4AF37]">${m.icon}</span><span>${m.label}</span></button>`).join('')}
             </div>
-
             <div class="mt-3">
               <p class="text-[8px] font-bold uppercase tracking-[0.14em] text-zinc-400 mb-1.5">${t('time_filter_label')}</p>
               <div class="flex items-center gap-1.5">
-                ${[
-                  { id: 'any', label: t('time_any') },
-                  { id: '30m', label: t('time_30m') },
-                  { id: '2h', label: t('time_2h') }
-                ].map(tf => `
-                  <button onclick="selectTimeFilter('${tf.id}')" class="flex-1 py-1.5 rounded-xl text-[9px] font-extrabold uppercase tracking-[0.08em] border transition ${state.selectedTime === tf.id ? 'gold-bg text-[#070D19] border-[#F3D572]' : 'bg-[#070D19]/70 border-[#D4AF37]/15 text-zinc-300'}">
-                    ${tf.label}
-                  </button>
-                `).join('')}
+                ${[{ id: 'any', label: t('time_any') }, { id: '30m', label: t('time_30m') }, { id: '2h', label: t('time_2h') }].map(tf => `<button onclick="selectTimeFilter('${tf.id}')" class="flex-1 py-1.5 rounded-xl text-[9px] font-extrabold uppercase tracking-[0.08em] border transition ${state.selectedTime === tf.id ? 'gold-bg text-[#070D19] border-[#F3D572]' : 'bg-[#070D19]/70 border-[#D4AF37]/15 text-zinc-300'}">${tf.label}</button>`).join('')}
               </div>
             </div>
-
-            ${state.aiQuota > 0 ? `
-              <button onclick="generateAiPick()" class="w-full mt-4 py-3 rounded-2xl gold-bg text-[#070D19] text-[10px] font-extrabold uppercase tracking-[0.16em] active:scale-[0.98] transition">
-                ${t('ai_pick_btn')}
-              </button>
-            ` : `
-              <button onclick="watchRewardAd()" class="w-full mt-4 py-3 rounded-2xl bg-[#070D19] border border-[#F3D572] text-[#F3D572] text-[10px] font-extrabold uppercase tracking-[0.14em]">
-                ${t('ai_reward_btn')}
-              </button>
-            `}
+            ${state.aiQuota > 0
+              ? `<button onclick="generateAiPick()" class="w-full mt-4 py-3 rounded-2xl gold-bg text-[#070D19] text-[10px] font-extrabold uppercase tracking-[0.16em]">${t('ai_pick_btn')}</button>`
+              : `<button onclick="watchRewardAd()" class="w-full mt-4 py-3 rounded-2xl bg-[#070D19] border border-[#F3D572] text-[#F3D572] text-[10px] font-extrabold uppercase tracking-[0.14em]">${t('ai_reward_btn')}</button>`
+            }
           </div>
-
           ${pick ? `
             <div class="luxury-card rounded-3xl p-4 border-[#F3D572]/40">
               <span class="px-2 py-0.5 rounded bg-[#D4AF37]/15 text-[#F3D572] text-[8px] font-extrabold uppercase tracking-[0.1em]">${pick.streaming}</span>
               <h3 class="text-base font-black uppercase tracking-[0.08em] text-white mt-2">${pick.title[state.lang]}</h3>
               <p class="text-[10px] text-zinc-400 mt-0.5">${pick.year} • ★ ${pick.rating} • ${pick.genre[state.lang]}</p>
               <p class="text-[11px] text-zinc-200 mt-2 leading-relaxed">${pick.desc[state.lang]}</p>
-              <button onclick="addCatalogItem('${pick.id}')" class="w-full mt-3.5 py-2.5 rounded-2xl gold-bg text-[#070D19] text-[9px] font-extrabold uppercase tracking-[0.14em]">
-                + ${t('ai_add_btn')}
-              </button>
+              <button onclick="addCatalogItem('${pick.id}')" class="w-full mt-3.5 py-2.5 rounded-2xl gold-bg text-[#070D19] text-[9px] font-extrabold uppercase tracking-[0.14em]">+ ${t('ai_add_btn')}</button>
             </div>
           ` : ''}
         </div>
@@ -1919,24 +1435,8 @@
     function renderProfileTab() {
       const s = getStats();
       return `
-        <div class="animate-fade-up space-y-3 max-w-xl mx-auto">
+        <div class="animate-fade-up max-w-xl mx-auto space-y-3">
           <h2 class="text-[11px] font-extrabold uppercase tracking-[0.2em] text-[#D4AF37]">${t('profile_title')}</h2>
-
-          <div class="luxury-card rounded-3xl p-4 flex items-center justify-between gap-3 border-[#D4AF37]/30">
-            <div class="min-w-0">
-              <h3 class="text-[10px] font-extrabold uppercase tracking-[0.14em] text-white truncate">
-                ${state.user ? state.user.name : (state.lang === 'pt' ? 'MODO VISITANTE' : 'GUEST MODE')}
-              </h3>
-              <p class="text-[9px] text-zinc-400 truncate mt-0.5">
-                ${state.user ? state.user.email : (state.lang === 'pt' ? 'Entre para salvar sua lista em sua conta.' : 'Sign in to save your list to an account.')}
-              </p>
-            </div>
-            ${state.user
-              ? `<button onclick="logoutUser()" class="px-3 py-2 rounded-xl bg-red-500/15 border border-red-400/35 text-[9px] font-extrabold uppercase tracking-[0.12em] text-red-300 shrink-0">${state.lang === 'pt' ? 'SAIR' : 'LOGOUT'}</button>`
-              : `<button onclick="openAuthModal()" class="px-3 py-2 rounded-xl gold-bg text-[#070D19] text-[9px] font-extrabold uppercase tracking-[0.12em] shrink-0">${state.lang === 'pt' ? 'ENTRAR' : 'SIGN IN'}</button>`
-            }
-          </div>
-
           <div class="grid grid-cols-3 gap-2">
             <div class="luxury-card rounded-2xl p-3 text-center">
               <p class="text-xl font-black gold-text">${s.moviesWatched}</p>
@@ -1945,12 +1445,21 @@
             <div class="luxury-card rounded-2xl p-3 text-center">
               <p class="text-xl font-black gold-text">${s.seriesWatched}</p>
               <p class="text-[8px] font-bold uppercase tracking-[0.1em] text-zinc-400 mt-0.5">${t('stat_series')}</p>
-              <p class="text-[7px] font-semibold text-[#D4AF37]/80 mt-0.5">${s.episodesWatched} ${t('episodes_label')}</p>
             </div>
             <div class="luxury-card rounded-2xl p-3 text-center">
               <p class="text-xl font-black gold-text">${s.totalHours}H</p>
               <p class="text-[8px] font-bold uppercase tracking-[0.12em] text-zinc-400 mt-0.5">${t('stat_hours')}</p>
             </div>
+          </div>
+
+          <div class="luxury-card rounded-3xl p-4 flex items-center justify-between gap-3">
+            <div class="min-w-0">
+              <h3 class="text-[10px] font-extrabold uppercase tracking-[0.14em] text-white truncate">${state.user ? state.user.name : (state.lang === 'pt' ? 'DESCONECTADO' : 'SIGNED OUT')}</h3>
+              <p class="text-[9px] text-zinc-400 truncate mt-0.5">${state.user ? state.user.email : ''}</p>
+            </div>
+            <button onclick="openAuthModal()" class="px-3 py-2 rounded-xl bg-[#070D19] border border-[#D4AF37]/35 text-[9px] font-extrabold uppercase tracking-[0.12em] text-[#F3D572] shrink-0">
+              ${state.lang === 'pt' ? 'GERENCIAR' : 'MANAGE'}
+            </button>
           </div>
 
           <div class="luxury-card rounded-3xl p-4 flex items-center justify-between gap-3">
@@ -1963,49 +1472,14 @@
             </button>
           </div>
 
-          <div class="luxury-card rounded-3xl p-4 flex items-center justify-between gap-3 border-[#D4AF37]/30">
-            <div>
-              <h3 class="text-[10px] font-extrabold uppercase tracking-[0.14em] gold-text">${t('recap_title')}</h3>
-              <p class="text-[9px] font-medium uppercase tracking-[0.08em] text-zinc-400 mt-0.5">${t('recap_subtitle')}</p>
-            </div>
-            <button onclick="openRecapModal()" class="px-3 py-2 rounded-xl gold-bg text-[#070D19] text-[9px] font-extrabold uppercase tracking-[0.12em] shrink-0 active:scale-95 transition">
-              ${t('recap_btn')}
-            </button>
-          </div>
-
           <div class="luxury-card rounded-3xl p-4 flex items-center justify-between gap-3">
             <div>
               <h3 class="text-[10px] font-extrabold uppercase tracking-[0.14em] text-white">${t('export_title')}</h3>
               <p class="text-[9px] font-medium uppercase tracking-[0.08em] text-zinc-400 mt-0.5">${t('export_desc')}</p>
             </div>
-            <button onclick="exportDataJson()" class="px-3 py-2 rounded-xl bg-[#070D19] border border-[#D4AF37]/35 text-[9px] font-extrabold uppercase tracking-[0.12em] text-[#F3D572] shrink-0 active:scale-95 transition">
+            <button onclick="exportDataJson()" class="px-3 py-2 rounded-xl bg-[#070D19] border border-[#D4AF37]/35 text-[9px] font-extrabold uppercase tracking-[0.12em] text-[#F3D572] shrink-0">
               ${t('export_btn')}
             </button>
-          </div>
-
-          <div class="luxury-card rounded-3xl p-4">
-            <h3 class="text-[10px] font-extrabold uppercase tracking-[0.14em] text-[#D4AF37] mb-3">${t('pro_title')}</h3>
-            <div class="space-y-2 text-[10px]">
-              <div class="flex items-center justify-between pb-1.5 border-b border-[#D4AF37]/15 font-extrabold uppercase text-[9px]">
-                <span class="text-zinc-400">—</span>
-                <div class="flex gap-4">
-                  <span class="text-zinc-300">${t('pro_free')}</span>
-                  <span class="gold-text">${t('pro_paid')}</span>
-                </div>
-              </div>
-              <div class="flex items-center justify-between">
-                <span class="text-zinc-200">${t('pro_row1')}</span>
-                <div class="flex gap-6"><span>✓</span><span class="gold-text">✓</span></div>
-              </div>
-              <div class="flex items-center justify-between">
-                <span class="text-zinc-200">${t('pro_row2')}</span>
-                <div class="flex gap-3 text-[9px]"><span class="text-zinc-400">${t('pro_row2_free')}</span><span class="gold-text font-bold">${t('pro_row2_pro')}</span></div>
-              </div>
-              <div class="flex items-center justify-between">
-                <span class="text-zinc-200">${t('pro_row3')}</span>
-                <div class="flex gap-3 text-[9px]"><span class="text-zinc-400">${t('pro_row3_free')}</span><span class="gold-text font-bold">${t('pro_row3_pro')}</span></div>
-              </div>
-            </div>
           </div>
         </div>
       `;
@@ -2044,14 +1518,24 @@
         }
       }
       document.getElementById('search-placeholder').textContent = t('search_placeholder');
-      document.getElementById('search-bar-wrap').classList.toggle('hidden', state.activeTab === 'ai' || state.activeTab === 'profile');
+      document.getElementById('search-bar-wrap').classList.toggle('hidden', !state.user || state.activeTab === 'ai' || state.activeTab === 'profile');
+      const navEl = document.querySelector('nav');
+      if (navEl) navEl.classList.toggle('hidden', !state.user);
 
       const main = document.getElementById('main-content');
-      if (state.activeTab === 'home') main.innerHTML = renderHomeTab();
-      else if (state.activeTab === 'movies') main.innerHTML = renderMoviesTab();
-      else if (state.activeTab === 'series') main.innerHTML = renderSeriesTab();
-      else if (state.activeTab === 'ai') main.innerHTML = renderAiTab();
-      else main.innerHTML = renderProfileTab();
+      if (!state.user) {
+        main.innerHTML = renderLandingPage();
+      } else if (state.activeTab === 'home') {
+        main.innerHTML = renderHomeTab();
+      } else if (state.activeTab === 'movies') {
+        main.innerHTML = renderMoviesTab();
+      } else if (state.activeTab === 'series') {
+        main.innerHTML = renderSeriesTab();
+      } else if (state.activeTab === 'ai') {
+        main.innerHTML = renderAiTab();
+      } else {
+        main.innerHTML = renderProfileTab();
+      }
 
       renderBottomNav();
       saveState();
