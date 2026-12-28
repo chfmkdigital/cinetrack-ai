@@ -108,9 +108,9 @@
       <div id="bottom-nav" class="grid grid-cols-4 gap-1 max-w-md mx-auto"></div>
     </nav>
 
-    <!-- Episode / Recap Modal -->
-    <div id="episode-modal" class="hidden fixed inset-0 z-40 bg-black/75 backdrop-blur-sm flex items-end sm:items-center justify-center p-3">
-      <div class="w-full max-w-lg max-h-[88vh] overflow-y-auto no-scrollbar rounded-3xl bg-[#0D1628] border border-[#D4AF37]/30 shadow-2xl">
+    <!-- Episode / Recap Modal (Full-screen overlay, always on top of Search) -->
+    <div id="episode-modal" class="hidden fixed inset-0 z-50 bg-[#070D19] flex flex-col">
+      <div class="w-full max-w-3xl mx-auto flex-1 overflow-y-auto no-scrollbar bg-[#0D1628] sm:border-x sm:border-[#D4AF37]/20 shadow-2xl">
         <div id="modal-content"></div>
       </div>
     </div>
@@ -175,10 +175,10 @@
           <button onclick="submitEmailAuth()" id="auth-submit-btn" class="w-full py-2.5 rounded-2xl gold-bg text-[#070D19] text-[10px] font-extrabold uppercase tracking-[0.14em] active:scale-[0.98] transition">
             ENTRAR / CRIAR CONTA
           </button>
-        </div>
-        <p class="text-[8px] text-zinc-500 text-center mt-3 leading-relaxed">
-          Cada conta mantém sua própria lista separada neste navegador.
-        </p>
+    <!-- Auth Modal (Email, Google) -->
+    <div id="auth-modal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+      <div class="w-full max-w-sm rounded-3xl bg-[#0D1628] border border-[#D4AF37]/35 p-5 shadow-2xl">
+        <div id="auth-modal-body"></div>
       </div>
     </div>
 
@@ -391,74 +391,6 @@
           remind: false
         }
       ],
-      series: [
-        {
-          id: 'sever',
-          title: { pt: 'Ruptura', en: 'Severance' },
-          year: 2022,
-          genre: { pt: 'Ficção • Suspense', en: 'Sci-Fi • Thriller' },
-          rating: 8.7,
-          streaming: 'APPLE TV+',
-          userRating: 5,
-          note: '',
-          status: 'watching',
-          gradient: 'from-[#112545] via-[#0D1628] to-[#070D19]',
-          seasons: [
-            {
-              number: 1,
-              episodes: [
-                { num: 1, title: { pt: 'Boas Notícias Sobre o Inferno', en: 'Good News About Hell' }, watched: true },
-                { num: 2, title: { pt: 'Meio Laço', en: 'Half Loop' }, watched: true },
-                { num: 3, title: { pt: 'Na Perpetuidade', en: 'In Perpetuity' }, watched: false },
-                { num: 4, title: { pt: 'O Você Que Você É', en: 'The You You Are' }, watched: false }
-              ]
-            }
-          ]
-        },
-        {
-          id: 'lastofus',
-          title: { pt: 'The Last of Us', en: 'The Last of Us' },
-          year: 2023,
-          genre: { pt: 'Drama • Aventura', en: 'Drama • Adventure' },
-          rating: 8.8,
-          streaming: 'MAX',
-          userRating: 4,
-          note: '',
-          status: 'watching',
-          gradient: 'from-[#162C2B] via-[#0D1628] to-[#070D19]',
-          seasons: [
-            {
-              number: 1,
-              episodes: [
-                { num: 1, title: { pt: 'Quando Estiver Perdido', en: 'When You’re Lost' }, watched: true },
-                { num: 2, title: { pt: 'Infectados', en: 'Infected' }, watched: false },
-                { num: 3, title: { pt: 'Muito Tempo', en: 'Long, Long Time' }, watched: false }
-              ]
-            }
-          ]
-        },
-        {
-          id: 'chernobyl',
-          title: { pt: 'Chernobyl', en: 'Chernobyl' },
-          year: 2019,
-          genre: { pt: 'Drama • História', en: 'Drama • History' },
-          rating: 9.3,
-          streaming: 'MAX',
-          userRating: 5,
-          note: '',
-          status: 'completed',
-          gradient: 'from-[#1C2A3B] via-[#13203A] to-[#070D19]',
-          seasons: [
-            {
-              number: 1,
-              episodes: [
-                { num: 1, title: { pt: '1:23:45', en: '1:23:45' }, watched: true },
-                { num: 2, title: { pt: 'Por Favor, Mantenham a Calma', en: 'Please Remain Calm' }, watched: true }
-              ]
-            }
-          ]
-        }
-      ],
       series: [],
       upcomingSeries: [
         {
@@ -480,7 +412,7 @@
       ]
     };
 
-    const STORAGE_KEY_PREFIX = 'cinetrack_ai_state_v2_';
+    const STORAGE_KEY_PREFIX = 'cinetrack_ai_state_v3_';
     const AUTH_USER_KEY = 'cinetrack_ai_current_user_v1';
 
     const SUPABASE_URL = 'https://xqnavymctxbhgvbxyvjo.supabase.co';
@@ -733,6 +665,55 @@
     }
 
     function openAuthModal() {
+      const body = document.getElementById('auth-modal-body');
+      if (state.user) {
+        const initials = (state.user.name || state.user.email || 'U').slice(0, 2).toUpperCase();
+        body.innerHTML = `
+          <div class="flex items-start justify-between gap-2 mb-4">
+            <h3 class="text-sm font-black uppercase tracking-[0.14em] text-white">${state.lang === 'pt' ? 'SUA CONTA' : 'YOUR ACCOUNT'}</h3>
+            <button onclick="closeAuthModal()" class="w-7 h-7 rounded-xl bg-[#070D19] border border-[#D4AF37]/25 text-zinc-300 text-xs">✕</button>
+          </div>
+          <div class="flex items-center gap-3 p-3.5 rounded-2xl bg-[#070D19]/80 border border-[#D4AF37]/25 mb-4">
+            <div class="w-11 h-11 rounded-full gold-bg text-[#070D19] flex items-center justify-center text-sm font-black shrink-0">${initials}</div>
+            <div class="min-w-0">
+              <p class="text-xs font-extrabold uppercase tracking-[0.06em] text-white truncate">${state.user.name}</p>
+              <p class="text-[10px] text-zinc-400 truncate mt-0.5">${state.user.email}</p>
+              <span class="inline-block mt-1 px-2 py-0.5 rounded bg-[#D4AF37]/15 text-[#F3D572] text-[8px] font-bold uppercase tracking-[0.1em]">${(state.user.provider || 'email').toUpperCase()}</span>
+            </div>
+          </div>
+          <button onclick="closeAuthModal(); logoutUser();" class="w-full py-2.5 rounded-2xl bg-red-500/15 border border-red-400/40 text-red-300 text-[10px] font-extrabold uppercase tracking-[0.14em] active:scale-[0.98] transition">
+            ${state.lang === 'pt' ? 'SAIR DA CONTA' : 'SIGN OUT'}
+          </button>
+        `;
+      } else {
+        body.innerHTML = `
+          <div class="flex items-start justify-between gap-2 mb-4">
+            <div>
+              <h3 class="text-sm font-black uppercase tracking-[0.14em] text-white">${state.lang === 'pt' ? 'ENTRAR NA CONTA' : 'SIGN IN'}</h3>
+              <p class="text-[9px] text-zinc-400 mt-0.5">${state.lang === 'pt' ? 'Salve seus filmes e séries na nuvem.' : 'Save your movies and series to the cloud.'}</p>
+            </div>
+            <button onclick="closeAuthModal()" class="w-7 h-7 rounded-xl bg-[#070D19] border border-[#D4AF37]/25 text-zinc-300 text-xs">✕</button>
+          </div>
+          <div class="space-y-2 mb-4">
+            <button onclick="socialLogin('google')" class="w-full py-2.5 px-3 rounded-2xl bg-white text-zinc-900 text-[10px] font-extrabold uppercase tracking-[0.08em] flex items-center justify-center gap-2 active:scale-[0.98] transition">
+              <span>G</span>
+              <span>${state.lang === 'pt' ? 'CONTINUAR COM GOOGLE' : 'CONTINUE WITH GOOGLE'}</span>
+            </button>
+          </div>
+          <div class="flex items-center gap-2 my-3">
+            <div class="flex-1 h-px bg-[#D4AF37]/20"></div>
+            <span class="text-[8px] font-bold uppercase tracking-[0.12em] text-zinc-500">${state.lang === 'pt' ? 'OU E-MAIL' : 'OR EMAIL'}</span>
+            <div class="flex-1 h-px bg-[#D4AF37]/20"></div>
+          </div>
+          <div class="space-y-2.5">
+            <input id="auth-email-input" type="email" placeholder="seu@email.com" class="w-full bg-[#070D19] border border-[#D4AF37]/25 rounded-2xl px-3.5 py-2.5 text-xs text-white outline-none focus:border-[#F3D572]" />
+            <input id="auth-password-input" type="password" placeholder="${state.lang === 'pt' ? 'Sua senha (mín. 6 caracteres)' : 'Password (min. 6 characters)'}" class="w-full bg-[#070D19] border border-[#D4AF37]/25 rounded-2xl px-3.5 py-2.5 text-xs text-white outline-none focus:border-[#F3D572]" />
+            <button onclick="submitEmailAuth()" class="w-full py-2.5 rounded-2xl gold-bg text-[#070D19] text-[10px] font-extrabold uppercase tracking-[0.14em] active:scale-[0.98] transition">
+              ${state.lang === 'pt' ? 'ENTRAR / CRIAR CONTA' : 'SIGN IN / CREATE ACCOUNT'}
+            </button>
+          </div>
+        `;
+      }
       document.getElementById('auth-modal').classList.remove('hidden');
     }
 
@@ -740,38 +721,97 @@
       document.getElementById('auth-modal').classList.add('hidden');
     }
 
-    function applyLogin(email, name, provider) {
-      state.user = { email: email.toLowerCase(), name, provider };
+    function applyLogin(email, name, provider, id = null) {
+      state.user = { id, email: email.toLowerCase(), name, provider };
       try { localStorage.setItem(AUTH_USER_KEY, JSON.stringify(state.user)); } catch (e) {}
       loadState();
       closeAuthModal();
       render();
+      if (id) syncFromCloud();
       showToast(state.lang === 'pt' ? `CONECTADO: ${name}` : `SIGNED IN: ${name}`);
     }
 
-    function submitEmailAuth() {
+    async function submitEmailAuth() {
       const email = (document.getElementById('auth-email-input').value || '').trim();
       const pass = (document.getElementById('auth-password-input').value || '').trim();
-      if (!email || !email.includes('@') || pass.length < 4) {
-        showToast(state.lang === 'pt' ? 'INFORME UM E-MAIL E SENHA VÁLIDOS' : 'ENTER VALID EMAIL & PASSWORD');
+      if (!email || !email.includes('@') || pass.length < 6) {
+        showToast(state.lang === 'pt' ? 'E-MAIL VÁLIDO E SENHA (MÍN. 6)' : 'VALID EMAIL & PASSWORD (MIN 6)');
         return;
       }
-      const name = email.split('@')[0];
-      applyLogin(email, name, 'email');
+
+      if (!supabaseClient) {
+        showToast(state.lang === 'pt' ? 'SUPABASE NÃO CARREGADO' : 'SUPABASE NOT LOADED');
+        return;
+      }
+
+      try {
+        showToast(state.lang === 'pt' ? 'CONECTANDO...' : 'CONNECTING...');
+        let { data, error } = await supabaseClient.auth.signInWithPassword({ email, password: pass });
+        if (error) {
+          const signUpRes = await supabaseClient.auth.signUp({ email, password: pass });
+          if (signUpRes.error) {
+            showToast(signUpRes.error.message.slice(0, 42));
+            return;
+          }
+          data = signUpRes.data;
+          if (!data.session) {
+            closeAuthModal();
+            showToast(state.lang === 'pt' ? 'CONFIRME O E-MAIL ENVIADO' : 'CHECK YOUR EMAIL TO CONFIRM');
+            return;
+          }
+        }
+        if (data && data.user) {
+          const name = (data.user.email || email).split('@')[0];
+          applyLogin(data.user.email || email, name, 'email', data.user.id);
+        }
+      } catch (e) {
+        showToast(state.lang === 'pt' ? 'ERRO AO CONECTAR' : 'CONNECTION ERROR');
+      }
     }
 
-    function socialLogin(provider) {
-      const label = provider === 'google' ? 'Google' : 'Apple';
-      const email = provider === 'google' ? 'usuario@gmail.com' : 'usuario@icloud.com';
-      applyLogin(email, `Conta ${label}`, provider);
+    async function socialLogin(provider) {
+      if (!supabaseClient) {
+        showToast(state.lang === 'pt' ? 'SUPABASE NÃO CARREGADO' : 'SUPABASE NOT LOADED');
+        return;
+      }
+      try {
+        const { error } = await supabaseClient.auth.signInWithOAuth({
+          provider,
+          options: { redirectTo: window.location.origin }
+        });
+        if (error) showToast(error.message.slice(0, 42));
+      } catch (e) {
+        showToast(state.lang === 'pt' ? 'PROVEDOR NÃO ATIVADO' : 'PROVIDER NOT ENABLED');
+      }
     }
 
-    function logoutUser() {
+    async function logoutUser() {
+      if (supabaseClient) {
+        try { await supabaseClient.auth.signOut(); } catch (e) {}
+      }
       state.user = null;
       try { localStorage.removeItem(AUTH_USER_KEY); } catch (e) {}
       loadState();
       render();
       showToast(state.lang === 'pt' ? 'VOCÊ SAIU DA CONTA' : 'SIGNED OUT');
+    }
+
+    async function initSupabaseSession() {
+      if (!supabaseClient) return;
+      try {
+        const { data } = await supabaseClient.auth.getSession();
+        if (data && data.session && data.session.user) {
+          const u = data.session.user;
+          const name = (u.user_metadata && (u.user_metadata.full_name || u.user_metadata.name)) || (u.email || 'user').split('@')[0];
+          const provider = (u.app_metadata && u.app_metadata.provider) || 'email';
+          state.user = { id: u.id, email: (u.email || '').toLowerCase(), name, provider };
+          try { localStorage.setItem(AUTH_USER_KEY, JSON.stringify(state.user)); } catch (e) {}
+          await syncFromCloud();
+          render();
+        }
+      } catch (e) {
+        console.warn('Session init error:', e);
+      }
     }
 
     const aiCatalog = [
@@ -1525,6 +1565,7 @@
     }
 
     async function openTmdbDetailsModal(tmdbId, mediaType, itemId) {
+      closeSearchModal();
       const modal = document.getElementById('episode-modal');
       const content = document.getElementById('modal-content');
       content.innerHTML = `<div class="p-8 text-center text-[10px] font-bold uppercase tracking-[0.14em] text-[#D4AF37]">${state.lang === 'pt' ? 'CARREGANDO DETALHES...' : 'LOADING DETAILS...'}</div>`;
@@ -1974,7 +2015,16 @@
       document.getElementById('lang-btn').textContent = state.lang === 'pt' ? 'PT-BR' : 'EN-US';
       const authBtn = document.getElementById('auth-header-btn');
       if (authBtn) {
-        authBtn.textContent = state.user ? (state.user.name.slice(0, 8).toUpperCase()) : (state.lang === 'pt' ? 'ENTRAR' : 'SIGN IN');
+        if (state.user) {
+          const initials = (state.user.name || state.user.email || 'U').slice(0, 2).toUpperCase();
+          authBtn.textContent = initials;
+          authBtn.className = 'w-8 h-8 rounded-full gold-bg text-[#070D19] text-[10px] font-black uppercase flex items-center justify-center shrink-0 active:scale-95 transition';
+          authBtn.title = state.user.email;
+        } else {
+          authBtn.textContent = state.lang === 'pt' ? 'ENTRAR' : 'SIGN IN';
+          authBtn.className = 'px-2.5 py-1.5 rounded-xl gold-bg text-[#070D19] text-[9px] font-extrabold uppercase tracking-[0.12em] shrink-0 active:scale-95 transition';
+          authBtn.title = '';
+        }
       }
       document.getElementById('search-placeholder').textContent = t('search_placeholder');
       document.getElementById('search-bar-wrap').classList.toggle('hidden', state.activeTab === 'ai' || state.activeTab === 'profile');
