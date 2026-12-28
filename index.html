@@ -330,7 +330,7 @@
     let searchDebounceTimer = null;
     let cloudSaveTimer = null;
     let activeSeasonIdx = 0;
-
+    let isSyncingFromCloud = false;
     const aiCatalog = [
       {
         id: 'interstellar',
@@ -429,7 +429,7 @@
     }
 
     function scheduleCloudSave(payload) {
-      if (!supabaseClient || !state.user || !state.user.id) return;
+      if (!supabaseClient || !state.user || !state.user.id || isSyncingFromCloud) return;
       clearTimeout(cloudSaveTimer);
       cloudSaveTimer = setTimeout(async () => {
         try {
@@ -446,6 +446,7 @@
 
     async function syncFromCloud() {
       if (!supabaseClient || !state.user || !state.user.id) return;
+      isSyncingFromCloud = true;
       try {
         const { data, error } = await supabaseClient
           .from('user_data')
@@ -467,6 +468,8 @@
         }
       } catch (e) {
         console.warn('Cloud sync failed:', e);
+      } finally {
+        isSyncingFromCloud = false;
       }
     }
 
@@ -1695,7 +1698,9 @@
       }
 
       renderBottomNav();
-      saveState();
+      if (state.user && !isSyncingFromCloud) {
+        saveState();
+      }
     }
 
     loadAuthUser();
