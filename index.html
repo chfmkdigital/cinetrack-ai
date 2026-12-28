@@ -873,6 +873,7 @@
                   <div class="flex items-center flex-wrap gap-x-1.5">
                     <span class="text-[9px] font-extrabold text-[#D4AF37]">EP ${ep.num}</span>
                     <span class="text-[11px] font-semibold ${ep.watched ? 'text-white' : 'text-zinc-300'}">${ep.title[state.lang] || ep.title.pt}</span>
+                    ${(!future && ep.airDate) ? `<span class="text-[9px] font-bold text-zinc-500">• ${formatShortDate(ep.airDate)}</span>` : ''}
                   </div>
                   ${ep.overview ? `<p class="text-[9px] text-zinc-400 mt-1 leading-relaxed line-clamp-3">${ep.overview}</p>` : ''}
                   ${future ? `<span class="block text-[8px] font-bold text-[#F3D572] mt-1">${state.lang === 'pt' ? 'ESTREIA EM' : 'AIRS ON'} ${formatShortDate(ep.airDate)} • ${getDaysUntilLabel(ep.airDate)}</span>` : ''}
@@ -1464,7 +1465,7 @@
                 <h3 class="text-sm font-extrabold uppercase tracking-[0.06em] text-white truncate">${m.title[state.lang] || m.title.pt}</h3>
                 <button onclick="promptDelete('movie', '${m.id}', event)" class="text-xs text-zinc-500 hover:text-red-400 shrink-0">🗑</button>
               </div>
-              <p class="text-[10px] text-zinc-400 mt-0.5 truncate">${m.year} • ★ ${m.rating || '—'}${isFuture ? ` • ${formatShortDate(m.releaseDate)}` : ''}</p>
+              <p class="text-[10px] text-zinc-400 mt-0.5 truncate">${m.year} • ★ ${m.rating || '—'}${m.releaseDate ? ` • ${formatShortDate(m.releaseDate)}` : ''}</p>
               <div class="flex items-center justify-between gap-2 mt-2.5">
                 ${isFuture
                   ? `<div class="flex items-center gap-1.5 flex-wrap">
