@@ -676,17 +676,52 @@
     function toggleMovieWatched(id) {
       const m = state.movies.find(x => x.id === id);
       if (!m) return;
+      if (isFutureDate(m.releaseDate)) {
+        showToast(state.lang === 'pt' ? 'FILME AINDA NÃO LANÇADO' : 'MOVIE NOT RELEASED YET');
+        return;
+      }
       m.watched = !m.watched;
       render();
       showToast(m.watched ? t('toast_movie_on') : t('toast_movie_off'));
+    }
+
+    function isFutureDate(dateStr) {
+      if (!dateStr) return false;
+      const today = new Date();
+      today.setHours(0, 0, 0, 0);
+      const d = new Date(dateStr + 'T00:00:00');
+      if (isNaN(d.getTime())) return false;
+      return d > today;
+    }
+
+    function formatShortDate(dateStr) {
+      if (!dateStr) return '';
+      const parts = dateStr.split('-');
+      if (parts.length !== 3) return dateStr;
+      return `${parts[2]}/${parts[1]}/${parts[0]}`;
+    }
+
+    function getDaysUntilLabel(dateStr) {
+      if (!dateStr) return '';
+      const today = new Date();
+      today.setHours(0, 0, 0, 0);
+      const target = new Date(dateStr + 'T00:00:00');
+      if (isNaN(target.getTime())) return '';
+      const diffDays = Math.ceil((target - today) / (1000 * 60 * 60 * 24));
+      if (diffDays <= 0) return state.lang === 'pt' ? 'HOJE' : 'TODAY';
+      if (diffDays === 1) return state.lang === 'pt' ? 'AMANHÃ' : 'TOMORROW';
+      return state.lang === 'pt' ? `FALTAM ${diffDays} DIAS` : `IN ${diffDays} DAYS`;
     }
 
     function quickWatchNextEp(id, ev) {
       if (ev) ev.stopPropagation();
       const s = state.series.find(x => x.id === id);
       if (!s) return;
-      const next = (s.seasons || []).flatMap(se => se.episodes || []).find(e => !e.watched);
-      if (!next) return;
+      const next = (s.seasons || []).flatMap(se => se.episodes || []).find(e => !e.watched && !isFutureDate(e.airDate));
+      if (!next) {
+        showToast(state.lang === 'pt' ? 'SEM EPISÓDIOS LANÇADOS PENDENTES' : 'NO RELEASED EPISODES LEFT');
+        return;
+      }
       next.watched = true;
       const p = getSeriesProgress(s);
       s.status = p.watched === p.total ? 'completed' : 'watching';
@@ -699,6 +734,10 @@
       if (!s) return;
       const ep = s.seasons[seasonIdx].episodes.find(e => e.num === epNum);
       if (!ep) return;
+      if (isFutureDate(ep.airDate)) {
+        showToast(state.lang === 'pt' ? 'EPISÓDIO AINDA NÃO LANÇADO' : 'EPISODE NOT AIRED YET');
+        return;
+      }
       ep.watched = !ep.watched;
       const p = getSeriesProgress(s);
       s.status = p.watched === p.total ? 'completed' : 'watching';
@@ -710,16 +749,20 @@
     function toggleSeasonWatched(seriesId, seasonIdx) {
       const s = state.series.find(x => x.id === seriesId);
       if (!s || !s.seasons[seasonIdx]) return;
-      const eps = s.seasons[seasonIdx].episodes || [];
-      const allWatched = eps.length > 0 && eps.every(e => e.watched);
-      eps.forEach(e => { e.watched = !allWatched; });
+      const releasedEps = (s.seasons[seasonIdx].episodes || []).filter(e => !isFutureDate(e.airDate));
+      if (releasedEps.length === 0) {
+        showToast(state.lang === 'pt' ? 'NENHUM EPISÓDIO LANÇADO AINDA' : 'NO EPISODES AIRED YET');
+        return;
+      }
+      const allWatched = releasedEps.every(e => e.watched);
+      releasedEps.forEach(e => { e.watched = !allWatched; });
       const p = getSeriesProgress(s);
       s.status = p.watched === p.total ? 'completed' : 'watching';
       openSeriesModal(seriesId, seasonIdx);
       render();
       showToast(allWatched
         ? (state.lang === 'pt' ? 'TEMPORADA DESMARCADA' : 'SEASON UNMARKED')
-        : (state.lang === 'pt' ? 'TEMPORADA MARCADA COMO VISTA' : 'SEASON MARKED AS WATCHED')
+        : (state.lang === 'pt' ? 'EPISÓDIOS LANÇADOS MARCADOS' : 'AIRED EPISODES MARKED')
       );
     }
 
@@ -785,15 +828,26 @@
             ` : ''}
           </div>
           <div class="space-y-1.5">
-            ${seasonEps.map(ep => `
-              <button onclick="toggleEpisode('${series.id}', ${activeSeasonIdx}, ${ep.num})" class="w-full flex items-center justify-between gap-2 px-3 py-2.5 rounded-2xl bg-[#070D19]/75 border ${ep.watched ? 'border-[#D4AF37]/45' : 'border-[#D4AF37]/15'} text-left active:scale-[0.98] transition">
-                <div class="min-w-0">
-                  <span class="text-[9px] font-extrabold text-[#D4AF37] mr-1.5">EP ${ep.num}</span>
-                  <span class="text-[11px] font-semibold ${ep.watched ? 'text-white' : 'text-zinc-300'}">${ep.title[state.lang] || ep.title.pt}</span>
+            ${seasonEps.map(ep => {
+              const future = isFutureDate(ep.airDate);
+              return `
+              <button onclick="toggleEpisode('${series.id}', ${activeSeasonIdx}, ${ep.num})" class="w-full flex items-start justify-between gap-2.5 px-3 py-2.5 rounded-2xl bg-[#070D19]/75 border ${ep.watched ? 'border-[#D4AF37]/45' : 'border-[#D4AF37]/15'} ${future ? 'opacity-55' : ''} text-left active:scale-[0.98] transition">
+                ${ep.stillUrl
+                  ? `<img src="${ep.stillUrl}" alt="EP ${ep.num}" class="w-20 h-12 rounded-xl object-cover shrink-0 border border-[#D4AF37]/20 mt-0.5" loading="lazy" />`
+                  : ''
+                }
+                <div class="min-w-0 flex-1">
+                  <div class="flex items-center flex-wrap gap-x-1.5">
+                    <span class="text-[9px] font-extrabold text-[#D4AF37]">EP ${ep.num}</span>
+                    <span class="text-[11px] font-semibold ${ep.watched ? 'text-white' : 'text-zinc-300'}">${ep.title[state.lang] || ep.title.pt}</span>
+                  </div>
+                  ${ep.overview ? `<p class="text-[9px] text-zinc-400 mt-1 leading-relaxed line-clamp-3">${ep.overview}</p>` : ''}
+                  ${future ? `<span class="block text-[8px] font-bold text-[#F3D572] mt-1">${state.lang === 'pt' ? 'ESTREIA EM' : 'AIRS ON'} ${formatShortDate(ep.airDate)} • ${getDaysUntilLabel(ep.airDate)}</span>` : ''}
                 </div>
-                <span class="w-5 h-5 rounded-full flex items-center justify-center text-[10px] font-black shrink-0 ${ep.watched ? 'gold-bg text-[#070D19]' : 'border border-[#D4AF37]/40 text-transparent'}">✓</span>
+                <span class="w-5 h-5 mt-0.5 rounded-full flex items-center justify-center text-[10px] font-black shrink-0 ${future ? 'border border-zinc-600 text-zinc-500 text-[8px]' : (ep.watched ? 'gold-bg text-[#070D19]' : 'border border-[#D4AF37]/40 text-transparent')}">${future ? '🔒' : '✓'}</span>
               </button>
-            `).join('')}
+            `;
+            }).join('')}
           </div>
         </div>
       `;
@@ -803,27 +857,12 @@
           <div class="flex items-start justify-between gap-2 mb-4">
             <div>
               <h3 class="text-lg sm:text-xl font-black uppercase tracking-[0.06em] text-white">${series.title[state.lang] || series.title.pt}</h3>
-              <p class="text-[10px] text-zinc-400 mt-0.5">${series.year} • ${series.genre[state.lang] || series.genre.pt}</p>
-            </div>
-            <div class="flex items-center gap-2">
-              <button onclick="promptDelete('series', '${series.id}', event)" class="w-9 h-9 rounded-xl bg-red-500/15 border border-red-400/30 text-red-300 text-xs">🗑</button>
-              <button onclick="closeModal()" class="w-9 h-9 rounded-xl bg-[#070D19] border border-[#D4AF37]/25 text-zinc-300 text-xs">✕</button>
-            </div>
-          </div>
-
-          <div class="flex items-center justify-between text-[10px] font-bold uppercase tracking-[0.14em] mb-1.5">
-            <span class="text-zinc-300">${p.watched}/${p.total} ${t('episodes_label')}</span>
-            <span class="gold-text">${p.pct}%</span>
-          </div>
-          <div class="w-full h-2 bg-[#070D19] border border-[#D4AF37]/20 rounded-full overflow-hidden">
-            <div class="h-full gold-bg transition-all duration-300" style="width:${p.pct}%"></div>
-          </div>
-
-          <div class="mt-4 p-3 rounded-2xl bg-[#070D19]/60 border border-[#D4AF37]/15">
-            <div class="flex items-center justify-between mb-2">
-              <span class="text-[9px] font-bold uppercase tracking-[0.12em] text-[#D4AF37]">${t('your_rating')}</span>
-              <div class="flex items-center gap-1">
-                ${[1,2,3,4,5].map(n => `<button onclick="setSeriesRating('${series.id}', ${n})" class="text-sm ${(series.userRating || 0) >= n ? 'text-[#F3D572]' : 'text-zinc-600'}">★</button>`).join('')}
+              <div class="flex items-center flex-wrap gap-1.5 mt-0.5">
+                <p class="text-[10px] text-zinc-400">${series.year} • ${series.genre[state.lang] || series.genre.pt}</p>
+                ${(series.providers && series.providers.length > 0)
+                  ? series.providers.map(pr => `<span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-[#070D19] border border-[#D4AF37]/30 text-[7px] font-extrabold uppercase text-[#F3D572]">${pr.logoUrl ? `<img src="${pr.logoUrl}" class="w-3 h-3 rounded-sm" />` : ''}${pr.name}</span>`).join('')
+                  : (series.streaming ? `<span class="px-1.5 py-0.5 rounded bg-[#070D19] border border-[#D4AF37]/30 text-[7px] font-extrabold uppercase text-[#F3D572]">${series.streaming}</span>` : '')
+                }
               </div>
             </div>
             <div class="flex items-center gap-2">
@@ -992,6 +1031,12 @@
                     ${details.creators.join(', ')}
                   </p>
                 ` : ''}
+                ${(details.providers && details.providers.length > 0) ? `
+                  <div class="mt-3 flex items-center flex-wrap gap-1.5">
+                    <span class="text-[9px] font-bold text-[#D4AF37] uppercase mr-1">${state.lang === 'pt' ? 'ONDE ASSISTIR:' : 'WHERE TO WATCH:'}</span>
+                    ${details.providers.map(pr => `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-[#070D19] border border-[#D4AF37]/30 text-[9px] font-bold text-white">${pr.logoUrl ? `<img src="${pr.logoUrl}" class="w-3.5 h-3.5 rounded-sm" />` : ''}${pr.name}</span>`).join('')}
+                  </div>
+                ` : ''}
                 <p class="text-xs text-zinc-200 mt-3 leading-relaxed">${details.overview || (state.lang === 'pt' ? 'Sem sinopse disponível.' : 'No synopsis available.')}</p>
                 <div class="mt-5">
                   ${isAdded
@@ -1023,6 +1068,7 @@
             id: item.id,
             title: { pt: item.title, en: item.title },
             year: item.year,
+            releaseDate: item.releaseDate || '',
             genre: { pt: 'TMDB', en: 'TMDB' },
             rating: item.rating || 0,
             posterUrl: item.posterUrl || '',
@@ -1038,10 +1084,13 @@
           let seasons = [{
             number: 1,
             episodes: [
-              { num: 1, title: { pt: 'Episódio 1', en: 'Episode 1' }, watched: false },
-              { num: 2, title: { pt: 'Episódio 2', en: 'Episode 2' }, watched: false }
+              { num: 1, airDate: '', title: { pt: 'Episódio 1', en: 'Episode 1' }, watched: false },
+              { num: 2, airDate: '', title: { pt: 'Episódio 2', en: 'Episode 2' }, watched: false }
             ]
           }];
+          let nextEpisode = null;
+          let providers = [];
+          let streaming = '';
           try {
             showToast(state.lang === 'pt' ? 'CARREGANDO TEMPORADAS...' : 'LOADING SEASONS...');
             const langParam = state.lang === 'pt' ? 'pt-BR' : 'en-US';
@@ -1049,6 +1098,9 @@
             if (res.ok) {
               const data = await res.json();
               if (Array.isArray(data.seasons) && data.seasons.length > 0) seasons = data.seasons;
+              if (data.nextEpisode) nextEpisode = data.nextEpisode;
+              if (Array.isArray(data.providers)) providers = data.providers;
+              if (data.streaming) streaming = data.streaming;
             }
           } catch (e) {
             console.warn('Could not load seasons:', e);
@@ -1057,6 +1109,9 @@
             id: item.id,
             title: { pt: item.title, en: item.title },
             year: item.year,
+            nextEpisode,
+            providers,
+            streaming,
             genre: { pt: 'TMDB', en: 'TMDB' },
             rating: item.rating || 0,
             posterUrl: item.posterUrl || '',
@@ -1316,16 +1371,20 @@
       const filters = [
         { id: 'all', label: t('filter_all') },
         { id: 'watchlist', label: t('filter_watchlist') },
-        { id: 'watched', label: t('filter_watched') }
+        { id: 'watched', label: t('filter_watched') },
+        { id: 'upcoming', label: t('filter_upcoming') }
       ];
       const list = state.movies.filter(m => {
-        if (state.movieFilter === 'watchlist') return !m.watched;
+        if (state.movieFilter === 'watchlist') return !m.watched && !isFutureDate(m.releaseDate);
         if (state.movieFilter === 'watched') return m.watched;
+        if (state.movieFilter === 'upcoming') return isFutureDate(m.releaseDate);
         return true;
       });
       const bodyHtml = list.length === 0
         ? `<p class="text-center text-[10px] font-bold uppercase tracking-[0.12em] text-zinc-500 py-10">${t('empty_list')}</p>`
-        : list.map(m => `
+        : list.map(m => {
+          const isFuture = isFutureDate(m.releaseDate);
+          return `
           <div class="luxury-card rounded-3xl p-3 flex items-center gap-3.5">
             ${m.posterUrl
               ? `<img src="${m.posterUrl}" alt="${m.title.pt}" class="w-16 h-24 rounded-2xl object-cover border border-[#D4AF37]/25 shrink-0" />`
@@ -1336,21 +1395,100 @@
                 <h3 class="text-sm font-extrabold uppercase tracking-[0.06em] text-white truncate">${m.title[state.lang] || m.title.pt}</h3>
                 <button onclick="promptDelete('movie', '${m.id}', event)" class="text-xs text-zinc-500 hover:text-red-400 shrink-0">🗑</button>
               </div>
-              <p class="text-[10px] text-zinc-400 mt-0.5 truncate">${m.year} • ★ ${m.rating || '—'}</p>
+              <p class="text-[10px] text-zinc-400 mt-0.5 truncate">${m.year} • ★ ${m.rating || '—'}${isFuture ? ` • ${formatShortDate(m.releaseDate)}` : ''}</p>
               <div class="flex items-center justify-between gap-2 mt-2.5">
-                <button onclick="toggleMovieWatched('${m.id}')" class="px-3 py-1.5 rounded-xl text-[9px] font-extrabold uppercase tracking-[0.12em] transition active:scale-95 ${m.watched ? 'bg-[#D4AF37]/15 border border-[#D4AF37]/50 text-[#F3D572]' : 'gold-bg text-[#070D19]'}">
-                  ${m.watched ? `✓ ${t('watched_label')}` : t('mark_watched')}
-                </button>
-                ${m.watched ? `<div class="flex items-center gap-0.5">${[1,2,3,4,5].map(n => `<button onclick="setMovieRating('${m.id}', ${n})" class="text-xs ${(m.userRating || 0) >= n ? 'text-[#F3D572]' : 'text-zinc-600'}">★</button>`).join('')}</div>` : ''}
+                ${isFuture
+                  ? `<div class="flex items-center gap-1.5 flex-wrap">
+                      <span class="px-2.5 py-1 rounded-xl bg-[#070D19] border border-[#D4AF37]/35 text-[#F3D572] text-[8px] font-extrabold uppercase tracking-[0.08em]">🔒 ${t('filter_upcoming')}</span>
+                      <span class="px-2.5 py-1 rounded-xl gold-bg text-[#070D19] text-[8px] font-black uppercase tracking-[0.08em]">⏳ ${getDaysUntilLabel(m.releaseDate)}</span>
+                    </div>`
+                  : `<button onclick="toggleMovieWatched('${m.id}')" class="px-3 py-1.5 rounded-xl text-[9px] font-extrabold uppercase tracking-[0.12em] transition active:scale-95 ${m.watched ? 'bg-[#D4AF37]/15 border border-[#D4AF37]/50 text-[#F3D572]' : 'gold-bg text-[#070D19]'}">${m.watched ? `✓ ${t('watched_label')}` : t('mark_watched')}</button>`
+                }
+                ${(!isFuture && m.watched) ? `<div class="flex items-center gap-0.5">${[1,2,3,4,5].map(n => `<button onclick="setMovieRating('${m.id}', ${n})" class="text-xs ${(m.userRating || 0) >= n ? 'text-[#F3D572]' : 'text-zinc-600'}">★</button>`).join('')}</div>` : ''}
               </div>
             </div>
           </div>
-        `).join('');
+        `;
+        }).join('');
       return `
         <div class="animate-fade-up">
           <h2 class="text-[11px] font-extrabold uppercase tracking-[0.2em] text-[#D4AF37] mb-3">${t('movies_title')}</h2>
-          <div class="flex items-center gap-1.5 mb-3.5">
-            ${filters.map(f => `<button onclick="setMovieFilter('${f.id}')" class="flex-1 px-2 py-2 rounded-xl text-[9px] font-extrabold uppercase tracking-[0.06em] border transition ${state.movieFilter === f.id ? 'gold-bg text-[#070D19] border-[#F3D572]' : 'bg-[#0D1628] text-zinc-300 border-[#D4AF37]/20'}">${f.label}</button>`).join('')}
+          <div class="flex items-center gap-1.5 mb-3.5 overflow-x-auto no-scrollbar">
+            ${filters.map(f => `<button onclick="setMovieFilter('${f.id}')" class="flex-1 px-2 py-2 rounded-xl text-[9px] font-extrabold uppercase tracking-[0.06em] border transition shrink-0 ${state.movieFilter === f.id ? 'gold-bg text-[#070D19] border-[#F3D572]' : 'bg-[#0D1628] text-zinc-300 border-[#D4AF37]/20'}">${f.label}</button>`).join('')}
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">${bodyHtml}</div>
+        </div>
+      `;
+    }
+
+    function renderSeriesTab() {
+      const filters = [
+        { id: 'watching', label: t('filter_watching') },
+        { id: 'completed', label: t('filter_completed') },
+        { id: 'all', label: t('filter_all') },
+        { id: 'upcoming', label: t('filter_upcoming') }
+      ];
+      let bodyHtml = '';
+      if (state.seriesFilter === 'upcoming') {
+        const upcomingList = state.series.filter(s => s.nextEpisode && s.nextEpisode.airDate && isFutureDate(s.nextEpisode.airDate));
+        bodyHtml = upcomingList.length === 0
+          ? `<p class="text-center text-[10px] font-bold uppercase tracking-[0.12em] text-zinc-500 py-10">${t('empty_list')}</p>`
+          : upcomingList.map(s => `
+            <button onclick="openSeriesModal('${s.id}')" class="w-full text-left luxury-card rounded-3xl p-3 flex items-center gap-3.5 hover:border-[#D4AF37]/40 transition">
+              ${s.posterUrl
+                ? `<img src="${s.posterUrl}" alt="${s.title.pt}" class="w-16 h-24 rounded-2xl object-cover border border-[#D4AF37]/25 shrink-0" />`
+                : `<div class="w-16 h-24 rounded-2xl bg-[#070D19] border border-[#D4AF37]/25 flex items-center justify-center text-sm shrink-0">📺</div>`
+              }
+              <div class="flex-1 min-w-0">
+                <div class="flex items-center gap-1.5 flex-wrap">
+                  <span class="inline-block px-2 py-0.5 rounded-full gold-bg text-[#070D19] text-[8px] font-black uppercase tracking-[0.1em]">⏳ ${getDaysUntilLabel(s.nextEpisode.airDate)}</span>
+                  <span class="text-[8px] font-bold text-[#D4AF37]">${formatShortDate(s.nextEpisode.airDate)}</span>
+                </div>
+                <h3 class="text-sm font-extrabold uppercase tracking-[0.06em] text-white truncate mt-1">${s.title[state.lang] || s.title.pt}</h3>
+                <p class="text-[10px] text-zinc-400 mt-0.5 truncate">T${s.nextEpisode.seasonNumber} EP${s.nextEpisode.episodeNumber}${s.nextEpisode.name ? ` • ${s.nextEpisode.name}` : ''}</p>
+              </div>
+            </button>
+          `).join('');
+      } else {
+        const list = state.series.filter(s => state.seriesFilter === 'all' ? true : s.status === state.seriesFilter);
+        bodyHtml = list.length === 0
+          ? `<p class="text-center text-[10px] font-bold uppercase tracking-[0.12em] text-zinc-500 py-10">${t('empty_list')}</p>`
+          : list.map(s => {
+              const p = getSeriesProgress(s);
+              const nextEp = (s.seasons || []).flatMap(se => se.episodes || []).find(e => !e.watched && !isFutureDate(e.airDate));
+              return `
+                <button onclick="openSeriesModal('${s.id}')" class="w-full text-left luxury-card rounded-3xl p-3 flex items-center gap-3.5 hover:border-[#D4AF37]/40 active:scale-[0.98] transition">
+                  ${s.posterUrl
+                    ? `<img src="${s.posterUrl}" alt="${s.title.pt}" class="w-16 h-24 rounded-2xl object-cover border border-[#D4AF37]/25 shrink-0" />`
+                    : `<div class="w-16 h-24 rounded-2xl bg-gradient-to-br ${s.gradient} border border-[#D4AF37]/25 flex flex-col items-center justify-center shrink-0 p-1 text-center"><span class="text-[9px] font-black text-[#F3D572]">★ ${s.rating || '—'}</span><span class="text-[7px] font-bold text-zinc-400 mt-1">${s.year}</span></div>`
+                  }
+                  <div class="flex-1 min-w-0">
+                    <div class="flex items-start justify-between gap-2">
+                      <h3 class="text-sm font-extrabold uppercase tracking-[0.06em] text-white truncate">${s.title[state.lang] || s.title.pt}</h3>
+                      <span role="button" onclick="promptDelete('series', '${s.id}', event)" class="text-xs text-zinc-500 hover:text-red-400 shrink-0">🗑</span>
+                    </div>
+                    <div class="mt-2.5 flex items-end gap-2">
+                      <div class="flex-1">
+                        <div class="flex items-center justify-between text-[9px] font-bold uppercase tracking-[0.12em] mb-1">
+                          <span class="text-zinc-300">${p.watched}/${p.total} ${t('episodes_label')}</span>
+                          <span class="gold-text">${p.pct}%</span>
+                        </div>
+                        <div class="w-full h-1.5 bg-[#070D19] border border-[#D4AF37]/20 rounded-full overflow-hidden">
+                          <div class="h-full gold-bg transition-all duration-300" style="width:${p.pct}%"></div>
+                        </div>
+                      </div>
+                      ${nextEp ? `<span role="button" onclick="quickWatchNextEp('${s.id}', event)" class="px-2.5 py-1 rounded-lg gold-bg text-[#070D19] text-[8px] font-extrabold uppercase tracking-[0.08em] shrink-0">${t('quick_ep_btn')} ${nextEp.num}</span>` : ''}
+                    </div>
+                  </div>
+                </button>
+              `;
+            }).join('');
+      }
+      return `
+        <div class="animate-fade-up">
+          <h2 class="text-[11px] font-extrabold uppercase tracking-[0.2em] text-[#D4AF37] mb-3">${t('series_title')}</h2>
+          <div class="flex items-center gap-1.5 mb-3.5 overflow-x-auto no-scrollbar">
+            ${filters.map(f => `<button onclick="setSeriesFilter('${f.id}')" class="flex-1 px-2 py-2 rounded-xl text-[9px] font-extrabold uppercase tracking-[0.06em] border transition shrink-0 ${state.seriesFilter === f.id ? 'gold-bg text-[#070D19] border-[#F3D572]' : 'bg-[#0D1628] text-zinc-300 border-[#D4AF37]/20'}">${f.label}</button>`).join('')}
           </div>
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">${bodyHtml}</div>
         </div>
@@ -1380,6 +1518,7 @@
                     <h3 class="text-sm font-extrabold uppercase tracking-[0.06em] text-white truncate">${s.title[state.lang] || s.title.pt}</h3>
                     <span role="button" onclick="promptDelete('series', '${s.id}', event)" class="text-xs text-zinc-500 hover:text-red-400 shrink-0">🗑</span>
                   </div>
+                  ${s.streaming ? `<span class="inline-block mt-0.5 px-1.5 py-0.5 rounded bg-[#070D19] border border-[#D4AF37]/30 text-[7px] font-extrabold uppercase tracking-[0.08em] text-[#F3D572]">${s.streaming}</span>` : ''}
                   <div class="mt-2.5 flex items-end gap-2">
                     <div class="flex-1">
                       <div class="flex items-center justify-between text-[9px] font-bold uppercase tracking-[0.12em] mb-1">
